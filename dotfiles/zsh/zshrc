@@ -1,0 +1,27 @@
+### .zshrc — OznOS default
+
+## Plugins (uncomment once you've cloned them into ~/.zsh/plugins)
+# source ~/.zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
+# ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#a3a3a3,bold"
+
+## Theme
+source ~/.zsh/themes/headline.zsh-theme
+
+## Terminal colors
+autoload -U colors && colors
+export LS_COLORS='di=34:ln=36:so=35:pi=33:ex=32:bd=33;01:cd=33;01'
+alias ls='ls --color=auto'
+
+## History
+HISTFILE=~/.zsh_history
+HISTSIZE=2000
+SAVEHIST=2000
+
+setopt APPEND_HISTORY
+setopt INC_APPEND_HISTORY
+setopt SHARE_HISTORY
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_SPACE
+
+## PATH — user-local bins (portable; drop your own tools in here)
+export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$HOME/.cargo/bin:$PATH"

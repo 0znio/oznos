@@ -1,0 +1,21 @@
+# ── Local install backups (created by install.sh, never shared) ──────────────
+oznos-backup-*/
+
+# ── Python bytecode from the AI backend ──────────────────────────────────────
+__pycache__/
+*.py[cod]
+
+# ── Secrets & runtime data — must NEVER be committed ─────────────────────────
+# The AI key store and chat history live in ~/.local/share, not here, but guard
+# against a stray copy ever being dropped into the tree.
+secrets.gpg
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+
+# ── Editor / OS cruft ────────────────────────────────────────────────────────
+.DS_Store
+*.swp
+*~

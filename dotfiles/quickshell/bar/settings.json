@@ -1,0 +1,66 @@
+{
+  "accent": "#3cd878",
+  "barCenter": [
+    "clock"
+  ],
+  "barLayout": "spread",
+  "barLeft": [
+    "logo",
+    "dashboard",
+    "workspaces"
+  ],
+  "barPosition": "top",
+  "barRight": [
+    "taskbar",
+    "traybatt",
+    "gear",
+    "power"
+  ],
+  "battFg": "#3cd878",
+  "bg": "#1c1c1c",
+  "brightFg": "#b76ff1",
+  "btFg": "#4d9fff",
+  "clockFg": "#39da7c",
+  "fontFamily": "SF Pro Text",
+  "fontSize": 16,
+  "hotspotBand": "bg",
+  "hotspotFg": "#4db8ff",
+  "hotspotPassword": "",
+  "hotspotSsid": "OznOS-Hotspot",
+  "hyprlockBg": "current",
+  "hyprlockBlur": 3,
+  "idleEnabled": true,
+  "idleLockBeforeSleep": true,
+  "idleLockMin": 45,
+  "idleScreenOff": false,
+  "idleScreenOffMin": 7,
+  "idleSuspend": true,
+  "idleSuspendMin": 60,
+  "logoFg": "#ffffff",
+  "netFg": "#b76ff1",
+  "powerFg": "#e35b5b",
+  "sidebarSide": "left",
+  "taskFg": "#74b3ed",
+  "vbarBottom": [
+    "taskbar",
+    "traybatt",
+    "clock",
+    "gear",
+    "power"
+  ],
+  "vbarTop": [
+    "logo",
+    "dashboard",
+    "workspaces"
+  ],
+  "volFg": "#e6c547",
+  "wifiFg": "#ff6b5e",
+  "workspaceCount": 5,
+  "wsActive": "#f02132",
+  "wsActiveFg": "#04272f",
+  "wsActiveFontSize": 16,
+  "wsHoverBg": "#dbdbdb",
+  "wsInactive": "#3f3c3c",
+  "wsInactiveFg": "#d4d4d4",
+  "wsInactiveFontSize": 16
+}

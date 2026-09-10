@@ -1,0 +1,26 @@
+singleton Settings Settings.qml
+singleton Theme Theme.qml
+singleton Backlight Backlight.qml
+singleton Net Net.qml
+singleton Hotspot Hotspot.qml
+singleton SysStats SysStats.qml
+singleton PowerMode PowerMode.qml
+singleton AiService AiService.qml
+Pill Pill.qml
+CircularProgress CircularProgress.qml
+SlimScrollBar SlimScrollBar.qml
+MacSlider MacSlider.qml
+BarPopup BarPopup.qml
+NetworkPopup NetworkPopup.qml
+BluetoothPopup BluetoothPopup.qml
+ControlCenter ControlCenter.qml
+Sidebar Sidebar.qml
+AiChat AiChat.qml
+ColorField ColorField.qml
+SettingsApp SettingsApp.qml
+AppLauncher AppLauncher.qml
+PowerMenu PowerMenu.qml
+Keybindings Keybindings.qml
+ScreenshotTool ScreenshotTool.qml
+ScreenshotAction ScreenshotAction.qml
+WavyProgress WavyProgress.qml

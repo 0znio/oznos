@@ -1,0 +1,143 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  OznOS — package manifest
+#
+#  Lines beginning with `#@<group>` switch the active group; install.sh installs:
+#    repo      → pacman -S            (always)
+#    aur       → yay/paru -S          (always)
+#    nvidia    → pacman -S            (only if an NVIDIA GPU is detected)
+#    amd       → pacman -S            (only if an AMD GPU is detected)
+#    intel     → pacman -S            (only if an Intel GPU is detected)
+#    ucode-*   → pacman -S            (matched to the CPU vendor)
+#
+#  Browsers, file managers and editors are NOT listed here — install.sh asks for
+#  those interactively and rewrites the keybindings to match.
+# ─────────────────────────────────────────────────────────────────────────────
+
+#@repo
+# ── Hyprland & the Wayland session ──
+hyprland
+hypridle
+hyprlock
+hyprpicker
+hyprshot
+hyprsunset
+hyprpolkitagent
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+qt6ct
+qt6-5compat      # Qt5Compat.GraphicalEffects — required by the quickshell wallpaper carousel (qs -c wallpaper)
+
+# ── Login manager ──
+sddm
+
+# ── Bar / shell (what we built) ──
+quickshell
+swaync
+
+# ── Wayland utilities ──
+grim
+slurp
+satty
+wl-clipboard
+cliphist
+brightnessctl
+playerctl
+pamixer
+libnotify
+nwg-look
+sassc
+udiskie
+polkit
+jq
+python
+
+# ── Wallpaper (awww = the swww fork this setup actually uses) ──
+awww
+
+# ── Audio (PipeWire) ──
+pipewire
+pipewire-alsa
+pipewire-pulse
+wireplumber
+pavucontrol
+libcanberra
+sound-theme-freedesktop
+
+# ── Network & Bluetooth ──
+networkmanager
+network-manager-applet
+dnsmasq          # Wi-Fi hotspot: NetworkManager needs it to hand out IPs (ipv4 shared)
+iw               # Wi-Fi hotspot: count connected devices + set the Wi-Fi region
+wireless-regdb   # Wi-Fi hotspot: regulatory DB — required for a 5 GHz access point
+blueman
+bluez
+bluez-utils
+
+# ── Power ──
+power-profiles-daemon
+
+# ── Terminal (default) ──
+kitty
+
+# ── Fonts ──
+# Inter is the UI face for the bar and lock screen. It is here because the
+# configs previously asked for "SF Pro Text", which does not exist on Arch — so
+# every label silently fell back to Noto Sans. Inter is drawn for interfaces at
+# small sizes (tall x-height, open apertures) and is the closest well-supported
+# stand-in.
+inter-font
+noto-fonts
+noto-fonts-emoji
+ttf-liberation
+ttf-nerd-fonts-symbols
+ttf-nerd-fonts-symbols-mono
+ttf-jetbrains-mono-nerd
+woff2-font-awesome
+
+# ── Base CLI ──
+base-devel
+git
+zsh
+nano
+neovim
+htop
+nvtop
+unzip
+zip
+wget
+ntfs-3g
+ntfsprogs
+inetutils
+
+#@aur
+bibata-cursor-theme-bin
+
+#@nvidia
+nvidia-open
+nvidia-utils
+lib32-nvidia-utils
+egl-wayland
+libva-nvidia-driver
+# provides prime-run: the per-app way to push one process onto the dGPU. On
+# hybrid machines that replaces a session-wide __GLX_VENDOR_LIBRARY_NAME, which
+# would drag every GLX app onto the dGPU (battery cost, no benefit).
+nvidia-prime
+
+#@amd
+mesa
+lib32-mesa
+vulkan-radeon
+lib32-vulkan-radeon
+
+#@intel
+mesa
+lib32-mesa
+vulkan-intel
+lib32-vulkan-intel
+intel-media-driver
+
+#@ucode-amd
+amd-ucode
+
+#@ucode-intel
+intel-ucode

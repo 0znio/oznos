@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+# ===========================================
+# Hyprland Wayland Screenshot Script
+# Requires: grim, slurp, swappy, rofi, wl-clipboard, notify-send
+# ===========================================
+
+# Temporary screenshot file (auto-cleared on reboot)
+TMP_FILE="/tmp/screenshot_$(date +%s).png"
+grim -g "$(slurp)" "$TMP_FILE"
+
+# Step 2: Open swappy for annotation
+swappy -f "$TMP_FILE"

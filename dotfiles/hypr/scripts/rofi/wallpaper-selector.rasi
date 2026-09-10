@@ -1,0 +1,145 @@
+/**
+ * Wallpaper Selector Theme
+ * Modern, clean design with large previews
+ */
+
+* {
+    bg-color: rgba(23, 23, 23);
+    bg-alt: rgba(255, 255, 255, 0.03);
+    fg-color: #cdd6f4;
+    selected: #4db8ff;
+    active: #a6e3a1;
+    urgent: #f38ba8;
+    transparent: #00000000;
+    
+    font: "JetBrainsMono Nerd Font 11";
+    background-color: @transparent;
+    text-color: @fg-color;
+}
+
+window {
+    transparency: "real";
+    background-color: @bg-color;
+    border: 5px solid;
+    border-color: @selected;
+    border-radius: 35px;
+    width: 84%;
+    height: 88%;
+    location: center;
+    anchor: center;
+}
+
+mainbox {
+    background-color: @transparent;
+    spacing: 0;
+    padding: 32px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    background-color: @bg-alt;
+    text-color: @fg-color;
+    border: 1px;
+    border-color: @selected;
+    border-radius: 12px;
+    padding: 10px 16px;
+    spacing: 10px;
+    margin: 0px 0px 42px 0px;
+    children: [ prompt, entry ];
+}
+
+prompt {
+    background-color: @transparent;
+    text-color: @selected;
+    font: "JetBrainsMono Nerd Font Bold 12";
+}
+
+entry {
+    background-color: @transparent;
+    text-color: @fg-color;
+    placeholder: "Search wallpapers...";
+    placeholder-color: #6c7086;
+    cursor: text;
+}
+
+listview {
+    background-color: @transparent;
+    columns: 6;
+    lines: 3;
+    spacing: 8px;
+    cycle: true;
+    dynamic: false;
+    layout: vertical;
+    scrollbar: true;
+    fixed-height: true;
+}
+
+scrollbar {
+    width: 4px;
+    border: 0;
+    handle-color: @selected;
+    handle-width: 4px;
+    padding: 0;
+    margin: 0px 0px 0px 6px;
+    background-color: @bg-alt;
+    border-radius: 3px;
+}
+
+element {
+    background-color: @bg-alt;
+    text-color: @fg-color;
+    orientation: vertical;
+    border-radius: 22px;
+    padding: 20px 5px 20px 5px;
+    spacing: 4px;
+}
+
+element normal.normal {
+    background-color: @bg-alt;
+    text-color: @fg-color;
+}
+
+element selected.normal {
+    background-color: @selected;
+    text-color: #1e1e2e;
+}
+
+element alternate.normal {
+    background-color: @bg-alt;
+    text-color: @fg-color;
+}
+
+element-icon {
+    background-color: @transparent;
+    size: 180px;
+    border-radius: 10px;
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+}
+
+element-text {
+    background-color: @transparent;
+    text-color: inherit;
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+    font: "JetBrainsMono Nerd Font 8";
+    padding: 2px 3px;
+}
+
+element selected.normal element-text {
+    text-color: #1e1e2e;
+    font: "JetBrainsMono Nerd Font Bold 8";
+}
+
+message {
+    background-color: @bg-alt;
+    border: 0px;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 0px 0px 8px 0px;
+}
+
+textbox {
+    text-color: @fg-color;
+    background-color: @transparent;
+}

@@ -1,0 +1,192 @@
+/*
+ * Rofi Theme Switcher Style
+ * Place in ~/.config/rofi/themes/waybar-theme-switcher.rasi
+ */
+
+* {
+    bg-col: #171717;
+    bg-alt: #1f1f1f;
+    fg-col: #cdd6f4;
+    selected: #4db8ff;
+    border-col: #4db8ff;
+    active: #a6e3a1;
+    urgent: #f38ba8;
+    transparent: #00000000;
+    blue: #4db8ff;
+    green: #b5bd68;
+    grey: #808080;
+    dark: #1e1e2e;
+    
+    background-color: @transparent;
+    text-color: @fg-col;
+    font: "SF Pro Text Bold 14";
+}
+
+window {
+    transparency: "real";
+    location: center;
+    anchor: center;
+    fullscreen: false;
+    width: 600px;
+    height: 400px;
+    border: 3px solid;
+    border-color: @border-col;
+    border-radius: 25px;
+    background-color: @bg-col;
+}
+
+mainbox {
+    enabled: true;
+    spacing: 15px;
+    padding: 20px;
+    background-color: @transparent;
+}
+
+inputbar {
+    enabled: true;
+    spacing: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    background-color: @bg-alt;
+    children: [ "prompt", "entry" ];
+}
+
+prompt {
+    enabled: true;
+    padding: 10px 15px;
+    border-radius: 12px;
+    background-color: @blue;
+    text-color: @bg-col;
+}
+
+entry {
+    enabled: true;
+    padding: 10px;
+    border-radius: 8px;
+    background-color: @transparent;
+    text-color: @fg-col;
+    placeholder: "Search themes...";
+    placeholder-color: @grey;
+}
+
+listview {
+    enabled: true;
+    columns: 2;
+    lines: 4;
+    cycle: true;
+    dynamic: true;
+    scrollbar: false;
+    layout: vertical;
+    reverse: false;
+    fixed-height: true;
+    fixed-columns: true;
+    spacing: 10px;
+    background-color: @transparent;
+}
+
+element {
+    enabled: true;
+    spacing: 8px;
+    padding: 15px;
+    border-radius: 10px;
+    background-color: @bg-alt;
+    text-color: @fg-col;
+    cursor: pointer;
+}
+
+element normal.normal {
+    background-color: @bg-alt;
+    text-color: @fg-col;
+}
+
+element normal.urgent {
+    background-color: @urgent;
+    text-color: @bg-col;
+}
+
+element normal.active {
+    background-color: @active;
+    text-color: @bg-col;
+}
+
+element selected.normal {
+    background-color: @selected;
+    text-color: @dark;
+    border: 2px solid;
+    border-color: @blue;
+}
+
+element selected.urgent {
+    background-color: @urgent;
+    text-color: @bg-col;
+}
+
+element selected.active {
+    background-color: @active;
+    text-color: @bg-col;
+}
+
+element-icon {
+    enabled: true;
+    size: 28px;
+    cursor: pointer;
+    background-color: @transparent;
+    text-color: inherit;
+}
+
+element-text {
+    enabled: true;
+    vertical-align: 0.5;
+    horizontal-align: 0.35;
+    cursor: pointer;
+    background-color: @transparent;
+    text-color: inherit;
+}
+
+element-text selected {
+    text-color: @dark;
+}
+
+message {
+    enabled: true;
+    padding: 15px;
+    border-radius: 10px;
+    background-color: @bg-alt;
+}
+
+textbox {
+    padding: 10px;
+    border-radius: 8px;
+    background-color: @transparent;
+    text-color: @fg-col;
+    vertical-align: 0.5;
+    horizontal-align: 0.0;
+}
+
+error-message {
+    enabled: true;
+    padding: 15px;
+    border-radius: 10px;
+    background-color: @urgent;
+    text-color: @bg-col;
+}
+
+mode-switcher {
+    enabled: true;
+    spacing: 10px;
+    background-color: @transparent;
+}
+
+button {
+    enabled: true;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: @bg-alt;
+    text-color: @grey;
+    cursor: pointer;
+}
+
+button selected {
+    background-color: @blue;
+    text-color: @bg-col;
+}
