@@ -11,7 +11,7 @@
 -- the form `local name = "value"`.
 
 local terminal    = "kitty"
-local fileManager = "nautilus --new-window"
+local fileManager = "/usr/local/bin/fileman"
 local browser     = "/opt/zen-browser-bin/zen-bin"
 local mainMod     = "SUPER"
 
@@ -44,7 +44,6 @@ hl.bind(mainMod .. " + N",         hl.dsp.global("quickshell:sidebar"),  d("Basi
 
 -- Bar settings (also openable from the Control Center "Settings" row).
 hl.bind(mainMod .. " + W",         hl.dsp.global("quickshell:settings"), d("Basic", "Bar settings"))
-hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("~/.config/eww/dashboard/launch_dashboard"), d("Basic", "Eww dashboard"))
 
 -- Screenshot tool — Quickshell island (Window / Full screen / Selection) → result card
 hl.bind(mainMod .. " + Print",     hl.dsp.global("quickshell:screenshot"), d("Basic", "Screenshot"))
@@ -99,10 +98,8 @@ end)
 -- Quick apps
 hl.bind(mainMod .. " + I",              hl.dsp.exec_cmd("firefox"),      d("Quick apps", "Firefox"))
 hl.bind(mainMod .. " + C",              hl.dsp.exec_cmd("code"),         d("Quick apps", "VS Code"))
-hl.bind(mainMod .. " + D",              hl.dsp.exec_cmd("discord"),      d("Quick apps", "Discord"))
 hl.bind(mainMod .. " + SHIFT + C",      hl.dsp.exec_cmd("hyprpicker -a"), d("Quick apps", "Colour picker"))
 hl.bind(mainMod .. " + SHIFT + Return", hl.dsp.exec_cmd(terminal, { float = true }), d("Quick apps", "Floating terminal"))
-hl.bind(mainMod .. " + SHIFT + F",      hl.dsp.exec_cmd("thunar"),       d("Quick apps", "Thunar"))
 
 -- Focus movement
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }),  d("Focus movement", "Focus left"))
@@ -162,9 +159,7 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"),   merge("Audio &
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), merge("Audio & media", "Play / pause",   { locked = true }))
 
 -- Notifications
-hl.bind(mainMod .. " + grave",         hl.dsp.exec_cmd("dunstctl close"),       d("Notifications", "Dismiss notification"))
-hl.bind(mainMod .. " + SHIFT + grave", hl.dsp.exec_cmd("dunstctl close-all"),   d("Notifications", "Dismiss all"))
-hl.bind(mainMod .. " + CTRL + grave",  hl.dsp.exec_cmd("dunstctl history-pop"), d("Notifications", "Restore last notification"))
+hl.bind(mainMod .. " + SHIFT + N",  hl.dsp.global("quickshell:notifications"), d("Notifications", "Notification centre"))
 
 -- Mouse bindings
 hl.bind(mainMod .. " + mouse:272",         hl.dsp.window.drag(),   merge("Mouse", "Drag window",          { mouse = true }))

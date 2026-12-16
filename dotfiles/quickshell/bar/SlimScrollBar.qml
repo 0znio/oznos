@@ -18,7 +18,7 @@ ScrollBar {
     contentItem: Rectangle {
         implicitWidth: 6
         radius: 3
-        color: Qt.rgba(1, 1, 1, sb.pressed ? 0.55 : sb.hovered ? 0.40 : 0.24)
+        color: Theme.inkP(sb.pressed ? 0.55 : sb.hovered ? 0.40 : 0.24)
         opacity: sb.size < 1.0 ? 1 : 0
         Behavior on color { ColorAnimation { duration: 120 } }
         Behavior on opacity { NumberAnimation { duration: 150 } }

@@ -20,7 +20,7 @@ PanelWindow {
     id: w
 
     property bool open: false
-    readonly property color accent: Theme.clockFg   // green selection highlight
+    readonly property color accent: Theme.panel.clockFg   // green selection highlight
     readonly property color ink: Qt.rgba(0.07, 0.07, 0.09, 1)   // dark text on the bright selected fill
 
     // ---- results model ----
@@ -196,11 +196,11 @@ PanelWindow {
             height: 820
             radius: 28
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.popupBg }
-                GradientStop { position: 1.0; color: Theme.popupBg2 }
+                GradientStop { position: 0.0; color: Theme.panel.popupBg }
+                GradientStop { position: 1.0; color: Theme.panel.popupBg2 }
             }
             border.width: 1
-            border.color: Theme.popupBorder
+            border.color: Theme.panel.popupBorder
 
             MouseArea { anchors.fill: parent }
 
@@ -210,7 +210,7 @@ PanelWindow {
                 height: 110
                 radius: parent.radius
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                    GradientStop { position: 0.0; color: Theme.inkP(0.05) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -238,7 +238,7 @@ PanelWindow {
                         Text {
                             text: "Applications"
                             font.family: Theme.font; font.pixelSize: 21; font.bold: true
-                            color: "white"
+                            color: Theme.panel.text
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -265,10 +265,10 @@ PanelWindow {
                     width: parent.width
                     height: 54
                     radius: 15
-                    color: Qt.rgba(1, 1, 1, 0.05)
+                    color: Theme.inkP(0.05)
                     border.width: 1
                     border.color: field.activeFocus ? Qt.rgba(w.accent.r, w.accent.g, w.accent.b, 0.55)
-                                                     : Qt.rgba(1, 1, 1, 0.08)
+                                                     : Theme.inkP(0.08)
                     Behavior on border.color { ColorAnimation { duration: 130 } }
 
                     Text {
@@ -278,7 +278,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "\u{f0349}"   // 󰍉 magnify
                         font.family: Theme.iconFont; font.pixelSize: 21
-                        color: field.activeFocus ? w.accent : Qt.rgba(1, 1, 1, 0.45)
+                        color: field.activeFocus ? w.accent : Theme.inkP(0.45)
                         Behavior on color { ColorAnimation { duration: 130 } }
                     }
 
@@ -292,8 +292,8 @@ PanelWindow {
                         text: w.query
                         onTextChanged: w.query = text
                         placeholderText: "Search applications…"
-                        placeholderTextColor: Qt.rgba(1, 1, 1, 0.35)
-                        color: "white"
+                        placeholderTextColor: Theme.inkP(0.35)
+                        color: Theme.panel.text
                         font.family: Theme.font; font.pixelSize: 18
                         selectionColor: Qt.rgba(w.accent.r, w.accent.g, w.accent.b, 0.4)
                         selectByMouse: true
@@ -360,11 +360,11 @@ PanelWindow {
                             anchors.margins: 5
                             radius: 15
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: cell.sel ? Qt.lighter(w.accent, 1.12) : Qt.rgba(1, 1, 1, 0.045) }
-                                GradientStop { position: 1.0; color: cell.sel ? w.accent : Qt.rgba(1, 1, 1, 0.025) }
+                                GradientStop { position: 0.0; color: cell.sel ? Qt.lighter(w.accent, 1.12) : Theme.inkP(0.045) }
+                                GradientStop { position: 1.0; color: cell.sel ? w.accent : Theme.inkP(0.025) }
                             }
                             border.width: cell.sel ? 0 : 1
-                            border.color: Qt.rgba(1, 1, 1, 0.07)
+                            border.color: Theme.inkP(0.07)
                             scale: cell.sel ? 1.0 : 0.985
                             Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
@@ -375,7 +375,7 @@ PanelWindow {
                                 anchors.leftMargin: 9
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 46; height: 46; radius: 12
-                                color: cell.sel ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.05)
+                                color: cell.sel ? Qt.rgba(0, 0, 0, 0.14) : Theme.inkP(0.05)
                                 Behavior on color { ColorAnimation { duration: 140 } }
                                 Image {
                                     id: appImg
@@ -392,7 +392,7 @@ PanelWindow {
                                     visible: appImg.status !== Image.Ready
                                     text: "\u{f0413}"
                                     font.family: Theme.iconFont; font.pixelSize: 26
-                                    color: cell.sel ? w.ink : Qt.rgba(1, 1, 1, 0.5)
+                                    color: cell.sel ? w.ink : Theme.inkP(0.5)
                                 }
                             }
 
@@ -408,7 +408,7 @@ PanelWindow {
                                     width: parent.width
                                     text: cell.modelData ? cell.modelData.name : ""
                                     font.family: Theme.font; font.pixelSize: 15; font.bold: true
-                                    color: cell.sel ? w.ink : "white"
+                                    color: cell.sel ? w.ink : Theme.panel.text
                                     elide: Text.ElideRight
                                 }
                                 Text {
@@ -416,7 +416,7 @@ PanelWindow {
                                     visible: cell.sub.length > 0
                                     text: cell.sub
                                     font.family: Theme.font; font.pixelSize: 12
-                                    color: cell.sel ? Qt.rgba(w.ink.r, w.ink.g, w.ink.b, 0.7) : Qt.rgba(1, 1, 1, 0.42)
+                                    color: cell.sel ? Qt.rgba(w.ink.r, w.ink.g, w.ink.b, 0.7) : Theme.inkP(0.42)
                                     elide: Text.ElideRight
                                 }
                             }
@@ -436,7 +436,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         visible: w.results.length === 0
                         text: "No applications match “" + w.query + "”"
-                        color: Qt.rgba(1, 1, 1, 0.4)
+                        color: Theme.inkP(0.4)
                         font.family: Theme.font; font.pixelSize: 15
                     }
                 }
@@ -455,14 +455,14 @@ PanelWindow {
                         Text {
                             text: w.current ? w.current.name : ""
                             font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                            color: Qt.rgba(1, 1, 1, 0.85)
+                            color: Theme.inkP(0.85)
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             visible: w.current && w.current.genericName
                             text: w.current && w.current.genericName ? "· " + w.current.genericName : ""
                             font.family: Theme.font; font.pixelSize: 12
-                            color: Qt.rgba(1, 1, 1, 0.42)
+                            color: Theme.inkP(0.42)
                             anchors.verticalCenter: parent.verticalCenter
                             elide: Text.ElideRight
                         }
@@ -472,7 +472,7 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: "↑↓←→ navigate   ·   ↵ open   ·   esc close"
-                        color: Qt.rgba(1, 1, 1, 0.4)
+                        color: Theme.inkP(0.4)
                         font.family: Theme.font; font.pixelSize: 12
                     }
                 }

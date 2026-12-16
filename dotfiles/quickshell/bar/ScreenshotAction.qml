@@ -11,7 +11,7 @@ Item {
     property string glyph: ""
     property string label: ""
     property string sub: ""
-    property color  tint: Theme.accent
+    property color  tint: Theme.panel.accent
     signal trigger()
 
     height: 58
@@ -21,10 +21,10 @@ Item {
         anchors.fill: parent
         radius: 15
         color: ma.containsMouse ? Qt.rgba(a.tint.r, a.tint.g, a.tint.b, 0.18)
-                                : Qt.rgba(1, 1, 1, 0.05)
+                                : Theme.inkP(0.05)
         border.width: 1
         border.color: ma.containsMouse ? Qt.rgba(a.tint.r, a.tint.g, a.tint.b, 0.6)
-                                       : Qt.rgba(1, 1, 1, 0.08)
+                                       : Theme.inkP(0.08)
         scale: ma.pressed ? 0.97 : 1.0
         Behavior on color { ColorAnimation { duration: 120 } }
         Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
@@ -36,7 +36,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: a.glyph
                 font.family: Theme.iconFont; font.pixelSize: 21
-                color: ma.containsMouse ? a.tint : Qt.rgba(1, 1, 1, 0.85)
+                color: ma.containsMouse ? a.tint : Theme.inkP(0.85)
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
             Column {
@@ -45,12 +45,12 @@ Item {
                 Text {
                     text: a.label
                     font.family: Theme.font; font.pixelSize: 14; font.bold: true
-                    color: "white"
+                    color: Theme.panel.text
                 }
                 Text {
                     text: a.sub
                     font.family: Theme.font; font.pixelSize: 10
-                    color: Qt.rgba(1, 1, 1, 0.4)
+                    color: Theme.inkP(0.4)
                 }
             }
         }

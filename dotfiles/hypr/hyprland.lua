@@ -21,7 +21,8 @@ hl.on("hyprland.start", function()
     -- DesktopEntries resolve taskbar app icons / icon themes — the session leaves
     -- that variable empty otherwise.
     hl.exec_cmd("sh -c 'export XDG_DATA_DIRS=/usr/local/share:/usr/share:$HOME/.local/share; exec qs -c bar'")
-    hl.exec_cmd("swaync") -- notifications
+    -- notifications are served by the Quickshell bar itself (Notifications.qml);
+    -- only one process may own org.freedesktop.Notifications, so no daemon here.
     hl.exec_cmd("awww-daemon")
     -- no arg: reads the saved path from ~/.cache/current_wallpaper itself (passing that
     -- path as an image arg was wrong — the cache file is a text pointer, not an image)
@@ -71,12 +72,10 @@ hl.config({
         gaps_in  = 4,
         gaps_out = 6,
 
-        border_size = 3,
-
-        col = {
-            active_border   = "rgba(cce2ffd9)",
-            inactive_border = "rgba(7ca4d9e6)",
-        },
+        -- border_size and col.* are owned by the generated theme.lua, which is
+        -- required at the bottom of this file. Setting them here too would mean
+        -- two sources of truth, and whichever ran last would win silently.
+        -- Change them in Settings -> Themes -> Window borders.
 
         resize_on_border = true,
         allow_tearing    = false,
@@ -238,3 +237,5 @@ hl.device({
 require("keybindings")
 require("windowrules")
 require("nvidia")
+
+pcall(require, "theme")   -- generated window-border colours

@@ -145,7 +145,7 @@ PanelWindow {
                                    : pomoPhase === "break" ? pomoCfg.shortMins * 60
                                    : pomoCfg.focusMins * 60
     readonly property color pomoColor: pomoPhase === "focus" ? "#ff6b5e"
-                                     : pomoPhase === "long" ? Theme.btFg : Theme.clockFg
+                                     : pomoPhase === "long" ? Theme.panel.btFg : Theme.panel.clockFg
     readonly property string pomoLabel: pomoPhase === "focus" ? "Focus"
                                       : pomoPhase === "long" ? "Long break" : "Break"
 
@@ -212,20 +212,19 @@ PanelWindow {
     }
 
     // ======================================================================
-    //  Quick toggles — DND (swaync), Caffeine (systemd-inhibit), Night light (hyprsunset)
+    //  Quick toggles — DND, Caffeine (systemd-inhibit), Night light (hyprsunset)
     // ======================================================================
-    property bool dndOn: false
+    // DND used to shell out to `swaync-client`. The shell is the notification
+    // server itself now, so that binary is neither installed nor meaningful —
+    // the tile was toggling nothing. It reads and writes the same state the
+    // Alerts tab does, so the two can no longer disagree.
+    readonly property bool dndOn: Notifications.doNotDisturb
     property bool caffeineOn: false
     property bool nightOn: false
 
-    function refreshDnd() { dndQuery.running = true }
-    Process {
-        id: dndQuery
-        command: ["swaync-client", "-D"]
-        stdout: StdioCollector { onStreamFinished: w.dndOn = (text.trim() === "true") }
+    function toggleDnd() {
+        Notifications.doNotDisturb = !Notifications.doNotDisturb
     }
-    Process { id: dndToggle; command: ["swaync-client", "-d"]; onExited: w.refreshDnd() }
-    function toggleDnd() { dndToggle.running = true }
 
     // caffeine: hold a logind idle/sleep inhibitor for as long as the process runs…
     Process {
@@ -302,7 +301,6 @@ PanelWindow {
         if (open) {
             closeTimer.stop(); w.visible = true; focusTimer.restart()
             w.pomoRollDay()        // reset the daily counter if it's a new day
-            w.refreshDnd()         // sync the DND tile with swaync's real state
         } else closeTimer.restart()
     }
     Timer { id: closeTimer; interval: 240; onTriggered: if (!w.open) w.visible = false }
@@ -354,11 +352,11 @@ PanelWindow {
                 anchors.fill: parent
                 radius: 26
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.popupBg }
-                    GradientStop { position: 1.0; color: Theme.popupBg2 }
+                    GradientStop { position: 0.0; color: Theme.panel.popupBg }
+                    GradientStop { position: 1.0; color: Theme.panel.popupBg2 }
                 }
                 border.width: 1
-                border.color: Theme.popupBorder
+                border.color: Theme.panel.popupBorder
                 MouseArea { anchors.fill: parent }   // swallow clicks
 
                 // ---- tab switcher (General | AI) ----
@@ -372,20 +370,21 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 12
-                        color: Qt.rgba(1, 1, 1, 0.05)
-                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+                        color: Theme.inkP(0.05)
+                        border.width: 1; border.color: Theme.inkP(0.07)
                         Row {
                             anchors.fill: parent
                             anchors.margins: 3
                             Repeater {
                                 model: [{ id: "general", label: "General", glyph: "\u{f066d}" },
+                                        { id: "notif",   label: "Alerts",  glyph: "\u{f009a}" },
                                         { id: "ai",      label: "AI",      glyph: "\u{f06a9}" }]
                                 Item {
                                     required property var modelData
-                                    width: parent.width / 2; height: parent.height
+                                    width: parent.width / 3; height: parent.height
                                     Rectangle {
                                         anchors.fill: parent; radius: 9
-                                        color: w.tab === modelData.id ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                                        color: w.tab === modelData.id ? Theme.inkP(0.12) : "transparent"
                                         Behavior on color { ColorAnimation { duration: 130 } }
                                         Row {
                                             anchors.centerIn: parent
@@ -394,14 +393,35 @@ PanelWindow {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: modelData.glyph
                                                 font.family: Theme.iconFont; font.pixelSize: 14
-                                                color: w.tab === modelData.id ? "white" : Qt.rgba(1, 1, 1, 0.5)
+                                                color: w.tab === modelData.id ? Theme.panel.text : Theme.inkP(0.5)
                                             }
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: modelData.label
                                                 font.family: Theme.font; font.pixelSize: 13
                                                 font.bold: w.tab === modelData.id
-                                                color: w.tab === modelData.id ? "white" : Qt.rgba(1, 1, 1, 0.5)
+                                                color: w.tab === modelData.id ? Theme.panel.text : Theme.inkP(0.5)
+                                            }
+                                            // Count badge — the reason to look
+                                            // at the tab at all, so it belongs
+                                            // on the tab rather than inside it.
+                                            Rectangle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: modelData.id === "notif" && Notifications.count > 0
+                                                width: Math.max(16, badgeT.implicitWidth + 9)
+                                                height: 16
+                                                radius: 8
+                                                color: Notifications.doNotDisturb
+                                                     ? Theme.inkP(0.2) : Theme.panel.accent
+                                                Text {
+                                                    id: badgeT
+                                                    anchors.centerIn: parent
+                                                    text: Notifications.count > 99 ? "99+" : Notifications.count
+                                                    font.family: Theme.font; font.pixelSize: 9; font.bold: true
+                                                    color: Notifications.doNotDisturb
+                                                         ? Theme.panel.text
+                                                         : Theme.on(Theme.panel, Theme.panel.accent)
+                                                }
                                             }
                                         }
                                         MouseArea {
@@ -413,6 +433,16 @@ PanelWindow {
                             }
                         }
                     }
+                }
+
+                // ---- Notifications tab ----
+                NotificationCenter {
+                    anchors { top: tabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+                    anchors.topMargin: 10
+                    anchors.leftMargin: 18
+                    anchors.rightMargin: 8
+                    anchors.bottomMargin: 18
+                    visible: w.tab === "notif"
                 }
 
                 // ---- AI tab ----
@@ -460,12 +490,12 @@ PanelWindow {
                                 Text {
                                     text: w.greet
                                     font.family: Theme.font; font.pixelSize: 18; font.bold: true
-                                    color: "white"
+                                    color: Theme.panel.text
                                 }
                                 Text {
                                     text: Qt.formatDateTime(clock.date, "dddd, dd MMMM")
                                     font.family: Theme.font; font.pixelSize: 12
-                                    color: Qt.rgba(1, 1, 1, 0.5)
+                                    color: Theme.inkP(0.5)
                                 }
                             }
                             Text {
@@ -474,7 +504,7 @@ PanelWindow {
                                 text: Theme.clock24h ? Qt.formatDateTime(clock.date, "HH:mm")
                                                      : Qt.formatDateTime(clock.date, "h:mm AP")
                                 font.family: Theme.font; font.pixelSize: 20; font.bold: true
-                                color: Theme.clockFg
+                                color: Theme.panel.clockFg
                             }
                         }
 
@@ -486,13 +516,13 @@ PanelWindow {
                             ToggleTile {
                                 width: parent.tileW
                                 label: "Do Not Disturb"; glyph: "\u{f009b}"
-                                on: w.dndOn; accent: Theme.btFg
+                                on: w.dndOn; accent: Theme.panel.btFg
                                 onTrigger: w.toggleDnd()
                             }
                             ToggleTile {
                                 width: parent.tileW
                                 label: "Caffeine"; glyph: "\u{f0176}"
-                                on: w.caffeineOn; accent: Theme.volFg
+                                on: w.caffeineOn; accent: Theme.panel.volFg
                                 onTrigger: w.toggleCaffeine()
                             }
                             ToggleTile {
@@ -507,8 +537,8 @@ PanelWindow {
                         Rectangle {
                             width: parent.width
                             radius: 18
-                            color: Qt.rgba(1, 1, 1, 0.04)
-                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.inkP(0.04)
+                            border.width: 1; border.color: Theme.inkP(0.06)
                             implicitHeight: musicCol.implicitHeight + 28
 
                             Column {
@@ -517,7 +547,7 @@ PanelWindow {
                                 anchors.margins: 14
                                 spacing: 12
 
-                                SecTitle { text: "NOW PLAYING"; accent: Theme.accent; glyph: "\u{f075a}" }
+                                SecTitle { text: "NOW PLAYING"; accent: Theme.panel.accent; glyph: "\u{f075a}" }
 
                                 // no player → placeholder
                                 Text {
@@ -525,7 +555,7 @@ PanelWindow {
                                     width: parent.width
                                     text: "Nothing playing"
                                     font.family: Theme.font; font.pixelSize: 13
-                                    color: Qt.rgba(1, 1, 1, 0.4)
+                                    color: Theme.inkP(0.4)
                                 }
 
                                 Row {
@@ -534,7 +564,7 @@ PanelWindow {
                                     spacing: 12
                                     Rectangle {
                                         width: 58; height: 58; radius: 12
-                                        color: Qt.rgba(1, 1, 1, 0.06)
+                                        color: Theme.inkP(0.06)
                                         clip: true
                                         Image {
                                             anchors.fill: parent
@@ -547,7 +577,7 @@ PanelWindow {
                                             visible: !(w.player && w.player.trackArtUrl)
                                             text: "\u{f075a}"
                                             font.family: Theme.iconFont; font.pixelSize: 24
-                                            color: Theme.accent
+                                            color: Theme.panel.accent
                                         }
                                     }
                                     Column {
@@ -559,14 +589,14 @@ PanelWindow {
                                             text: w.player ? (w.player.trackTitle || "Unknown") : ""
                                             elide: Text.ElideRight
                                             font.family: Theme.font; font.pixelSize: 14; font.bold: true
-                                            color: "white"
+                                            color: Theme.panel.text
                                         }
                                         Text {
                                             width: parent.width
                                             text: w.player ? (w.player.trackArtist || "") : ""
                                             elide: Text.ElideRight
                                             font.family: Theme.font; font.pixelSize: 12
-                                            color: Qt.rgba(1, 1, 1, 0.5)
+                                            color: Theme.inkP(0.5)
                                         }
                                     }
                                 }
@@ -578,8 +608,8 @@ PanelWindow {
                                     spacing: 4
                                     WavyProgress {
                                         width: parent.width
-                                        activeColor: Theme.accent
-                                        trackColor: Qt.rgba(1, 1, 1, 0.10)
+                                        activeColor: Theme.panel.accent
+                                        trackColor: Theme.inkP(0.10)
                                         playing: !!w.player && w.player.isPlaying
                                         progress: {
                                             w.posTick   // refresh tick
@@ -593,13 +623,13 @@ PanelWindow {
                                             anchors.left: parent.left
                                             text: { w.posTick; return w.player ? w.fmtTime(w.player.position) : "0:00" }
                                             font.family: Theme.font; font.pixelSize: 10
-                                            color: Qt.rgba(1, 1, 1, 0.45)
+                                            color: Theme.inkP(0.45)
                                         }
                                         Text {
                                             anchors.right: parent.right
                                             text: w.player ? w.fmtTime(w.player.length) : "0:00"
                                             font.family: Theme.font; font.pixelSize: 10
-                                            color: Qt.rgba(1, 1, 1, 0.45)
+                                            color: Theme.inkP(0.45)
                                         }
                                     }
                                 }
@@ -616,7 +646,7 @@ PanelWindow {
                                     }
                                     CircleBtn {
                                         glyph: w.player && w.player.isPlaying ? "\u{f03e4}" : "\u{f040a}"
-                                        size: 50; pixel: 22; filled: true; accent: Theme.accent
+                                        size: 50; pixel: 22; filled: true; accent: Theme.panel.accent
                                         enabled: w.player && w.player.canTogglePlaying
                                         onTrigger: if (w.player) w.player.togglePlaying()
                                     }
@@ -633,8 +663,8 @@ PanelWindow {
                         Rectangle {
                             width: parent.width
                             radius: 18
-                            color: Qt.rgba(1, 1, 1, 0.04)
-                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.inkP(0.04)
+                            border.width: 1; border.color: Theme.inkP(0.06)
                             implicitHeight: calCol.implicitHeight + 28
 
                             Column {
@@ -649,7 +679,7 @@ PanelWindow {
                                         anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                                         text: w.monthNames[w.viewMonth] + " " + w.viewYear
                                         font.family: Theme.font; font.pixelSize: 14; font.bold: true
-                                        color: "white"
+                                        color: Theme.panel.text
                                     }
                                     Row {
                                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -673,7 +703,7 @@ PanelWindow {
                                                 anchors.centerIn: parent
                                                 text: modelData
                                                 font.family: Theme.font; font.pixelSize: 10; font.bold: true
-                                                color: Qt.rgba(1, 1, 1, 0.4)
+                                                color: Theme.inkP(0.4)
                                             }
                                         }
                                     }
@@ -692,7 +722,7 @@ PanelWindow {
                                                 width: Math.min(parent.width, parent.height) - 4
                                                 height: width; radius: width / 2
                                                 visible: w.isToday(modelData)
-                                                color: Theme.clockFg
+                                                color: Theme.panel.clockFg
                                             }
                                             Text {
                                                 anchors.centerIn: parent
@@ -701,7 +731,7 @@ PanelWindow {
                                                 font.family: Theme.font
                                                 font.pixelSize: 12
                                                 font.bold: w.isToday(modelData)
-                                                color: w.isToday(modelData) ? w.ink : Qt.rgba(1, 1, 1, 0.82)
+                                                color: w.isToday(modelData) ? w.ink : Theme.inkP(0.82)
                                             }
                                         }
                                     }
@@ -714,8 +744,8 @@ PanelWindow {
                             id: pomoSection
                             width: parent.width
                             radius: 18
-                            color: Qt.rgba(1, 1, 1, 0.04)
-                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.inkP(0.04)
+                            border.width: 1; border.color: Theme.inkP(0.06)
                             implicitHeight: pomoCol.implicitHeight + 28
                             readonly property color pomoAccent: w.pomoColor
 
@@ -780,7 +810,7 @@ PanelWindow {
                                             ctx.reset()
                                             var cx = width / 2, cy = height / 2, r = width / 2 - 7
                                             ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI)
-                                            ctx.lineWidth = 7; ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.08); ctx.stroke()
+                                            ctx.lineWidth = 7; ctx.strokeStyle = Theme.inkP(0.08); ctx.stroke()
                                             if (frac > 0.001) {
                                                 ctx.beginPath()
                                                 ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * frac)
@@ -802,7 +832,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: w.fmtTime(w.pomoRemain)
                                             font.family: Theme.font; font.pixelSize: 38; font.bold: true
-                                            color: "white"
+                                            color: Theme.panel.text
                                         }
                                         // set progress dots
                                         Row {
@@ -814,7 +844,7 @@ PanelWindow {
                                                     required property int index
                                                     width: 6; height: 6; radius: 3
                                                     property bool lit: index < w.focusInSet
-                                                    color: lit ? pomoSection.pomoAccent : Qt.rgba(1, 1, 1, 0.16)
+                                                    color: lit ? pomoSection.pomoAccent : Theme.inkP(0.16)
                                                     Behavior on color { ColorAnimation { duration: 160 } }
                                                 }
                                             }
@@ -846,8 +876,8 @@ PanelWindow {
                                 // ---- preset segmented control ----
                                 Rectangle {
                                     width: parent.width; height: 30; radius: 10
-                                    color: Qt.rgba(1, 1, 1, 0.05)
-                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+                                    color: Theme.inkP(0.05)
+                                    border.width: 1; border.color: Theme.inkP(0.08)
                                     Row {
                                         anchors.fill: parent; anchors.margins: 3
                                         Repeater {
@@ -868,7 +898,7 @@ PanelWindow {
                                                         anchors.centerIn: parent
                                                         text: modelData.name
                                                         font.family: Theme.font; font.pixelSize: 11; font.bold: parent.active
-                                                        color: parent.active ? w.ink : Qt.rgba(1, 1, 1, 0.6)
+                                                        color: parent.active ? w.ink : Theme.inkP(0.6)
                                                     }
                                                     MouseArea {
                                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -890,29 +920,29 @@ PanelWindow {
                                             text: "TODAY"
                                             font.family: Theme.font; font.pixelSize: 9; font.bold: true
                                             font.letterSpacing: 1
-                                            color: Qt.rgba(1, 1, 1, 0.4)
+                                            color: Theme.inkP(0.4)
                                         }
                                         Text {
                                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                             text: pomoCfg.sessToday + " / " + pomoCfg.dailyGoal
                                             font.family: Theme.font; font.pixelSize: 10; font.bold: true
-                                            color: pomoCfg.sessToday >= pomoCfg.dailyGoal ? Theme.clockFg : Qt.rgba(1, 1, 1, 0.6)
+                                            color: pomoCfg.sessToday >= pomoCfg.dailyGoal ? Theme.panel.clockFg : Theme.inkP(0.6)
                                         }
                                     }
                                     Rectangle {
                                         width: parent.width; height: 6; radius: 3
-                                        color: Qt.rgba(1, 1, 1, 0.08)
+                                        color: Theme.inkP(0.08)
                                         Rectangle {
                                             height: parent.height; radius: 3
                                             width: parent.width * Math.min(1, pomoCfg.sessToday / Math.max(1, pomoCfg.dailyGoal))
-                                            color: pomoCfg.sessToday >= pomoCfg.dailyGoal ? Theme.clockFg : pomoSection.pomoAccent
+                                            color: pomoCfg.sessToday >= pomoCfg.dailyGoal ? Theme.panel.clockFg : pomoSection.pomoAccent
                                             Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                                         }
                                     }
                                 }
 
                                 // ---- advanced settings (collapsible) ----
-                                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.06) }
+                                Rectangle { width: parent.width; height: 1; color: Theme.inkP(0.06) }
 
                                 Item {
                                     width: parent.width; height: 22
@@ -927,20 +957,20 @@ PanelWindow {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "\u{f0493}"   // cog
                                             font.family: Theme.iconFont; font.pixelSize: 13
-                                            color: Qt.rgba(1, 1, 1, 0.5)
+                                            color: Theme.inkP(0.5)
                                         }
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "Settings"
                                             font.family: Theme.font; font.pixelSize: 12; font.bold: true
-                                            color: Qt.rgba(1, 1, 1, 0.6)
+                                            color: Theme.inkP(0.6)
                                         }
                                     }
                                     Text {
                                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                         text: w.pomoAdvanced ? "\u{f0143}" : "\u{f0140}"   // chevron up/down
                                         font.family: Theme.iconFont; font.pixelSize: 15
-                                        color: Qt.rgba(1, 1, 1, 0.45)
+                                        color: Theme.inkP(0.45)
                                     }
                                 }
 
@@ -959,7 +989,7 @@ PanelWindow {
                                     PomoRow { label: "Daily goal";       value: pomoCfg.dailyGoal; unit: ""; onDec: w.setDailyGoal(pomoCfg.dailyGoal - 1); onInc: w.setDailyGoal(pomoCfg.dailyGoal + 1) }
 
                                     Item { width: 1; height: 3 }
-                                    Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.06) }
+                                    Rectangle { width: parent.width; height: 1; color: Theme.inkP(0.06) }
                                     Item { width: 1; height: 3 }
 
                                     PomoSub { text: "AUTOMATION" }
@@ -974,8 +1004,8 @@ PanelWindow {
                         Rectangle {
                             width: parent.width
                             radius: 18
-                            color: Qt.rgba(1, 1, 1, 0.04)
-                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.inkP(0.04)
+                            border.width: 1; border.color: Theme.inkP(0.06)
                             implicitHeight: tasksCol.implicitHeight + 28
 
                             Column {
@@ -988,22 +1018,22 @@ PanelWindow {
                                     width: parent.width; height: 18
                                     SecTitle {
                                         anchors.left: parent.left
-                                        text: "TASKS"; accent: Theme.taskFg; glyph: "\u{f0139}"
+                                        text: "TASKS"; accent: Theme.panel.taskFg; glyph: "\u{f0139}"
                                     }
                                     Text {
                                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                         text: (tasksData.items ? tasksData.items.length : 0) + " items"
                                         font.family: Theme.font; font.pixelSize: 11
-                                        color: Qt.rgba(1, 1, 1, 0.4)
+                                        color: Theme.inkP(0.4)
                                     }
                                 }
 
                                 // add field
                                 Rectangle {
                                     width: parent.width; height: 38; radius: 11
-                                    color: Qt.rgba(1, 1, 1, 0.06)
+                                    color: Theme.inkP(0.06)
                                     border.width: 1
-                                    border.color: addField.activeFocus ? Theme.taskFg : Qt.rgba(1, 1, 1, 0.08)
+                                    border.color: addField.activeFocus ? Theme.panel.taskFg : Theme.inkP(0.08)
                                     Row {
                                         anchors.fill: parent
                                         anchors.leftMargin: 12; anchors.rightMargin: 8
@@ -1012,15 +1042,15 @@ PanelWindow {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "\u{f0415}"
                                             font.family: Theme.iconFont; font.pixelSize: 15
-                                            color: Theme.taskFg
+                                            color: Theme.panel.taskFg
                                         }
                                         TextField {
                                             id: addField
                                             width: parent.width - 32
                                             anchors.verticalCenter: parent.verticalCenter
                                             placeholderText: "Add a task…"
-                                            color: "white"
-                                            placeholderTextColor: Qt.rgba(1, 1, 1, 0.35)
+                                            color: Theme.panel.text
+                                            placeholderTextColor: Theme.inkP(0.35)
                                             font.family: Theme.font; font.pixelSize: 13
                                             background: null
                                             onAccepted: { w.addTask(text); text = "" }
@@ -1034,7 +1064,7 @@ PanelWindow {
                                     width: parent.width
                                     text: "No tasks yet — add one above."
                                     font.family: Theme.font; font.pixelSize: 12
-                                    color: Qt.rgba(1, 1, 1, 0.35)
+                                    color: Theme.inkP(0.35)
                                 }
 
                                 // list
@@ -1049,7 +1079,7 @@ PanelWindow {
                                             width: tasksCol.width; height: 32
                                             Rectangle {
                                                 anchors.fill: parent; radius: 9
-                                                color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                                                color: rowHover.hovered ? Theme.inkP(0.05) : "transparent"
                                             }
                                             HoverHandler { id: rowHover }
                                             Row {
@@ -1060,9 +1090,9 @@ PanelWindow {
                                                 Rectangle {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 18; height: 18; radius: 6
-                                                    color: modelData.done ? Theme.taskFg : "transparent"
+                                                    color: modelData.done ? Theme.panel.taskFg : "transparent"
                                                     border.width: 1.5
-                                                    border.color: modelData.done ? Theme.taskFg : Qt.rgba(1, 1, 1, 0.3)
+                                                    border.color: modelData.done ? Theme.panel.taskFg : Theme.inkP(0.3)
                                                     Text {
                                                         anchors.centerIn: parent
                                                         visible: modelData.done
@@ -1083,7 +1113,7 @@ PanelWindow {
                                                     elide: Text.ElideRight
                                                     font.family: Theme.font; font.pixelSize: 13
                                                     font.strikeout: modelData.done
-                                                    color: modelData.done ? Qt.rgba(1, 1, 1, 0.4) : Qt.rgba(1, 1, 1, 0.9)
+                                                    color: modelData.done ? Theme.inkP(0.4) : Theme.inkP(0.9)
                                                 }
                                             }
                                             // remove
@@ -1093,7 +1123,7 @@ PanelWindow {
                                                 visible: rowHover.hovered
                                                 text: "\u{f0156}"
                                                 font.family: Theme.iconFont; font.pixelSize: 15
-                                                color: Qt.rgba(1, 1, 1, 0.5)
+                                                color: Theme.inkP(0.5)
                                                 MouseArea {
                                                     anchors.fill: parent; anchors.margins: -6
                                                     cursorShape: Qt.PointingHandCursor
@@ -1110,8 +1140,8 @@ PanelWindow {
                         Rectangle {
                             width: parent.width
                             radius: 18
-                            color: Qt.rgba(1, 1, 1, 0.04)
-                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.inkP(0.04)
+                            border.width: 1; border.color: Theme.inkP(0.06)
                             implicitHeight: notesCol.implicitHeight + 28
 
                             Column {
@@ -1124,22 +1154,22 @@ PanelWindow {
                                     width: parent.width; height: 18
                                     SecTitle {
                                         anchors.left: parent.left
-                                        text: "QUICK NOTES"; accent: Theme.netFg; glyph: "\u{f09a9}"
+                                        text: "QUICK NOTES"; accent: Theme.panel.netFg; glyph: "\u{f09a9}"
                                     }
                                     Text {
                                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                         text: notesSaveTimer.running ? "saving…" : "saved"
                                         font.family: Theme.font; font.pixelSize: 10
-                                        color: Qt.rgba(1, 1, 1, 0.3)
+                                        color: Theme.inkP(0.3)
                                     }
                                 }
 
                                 Rectangle {
                                     width: parent.width
                                     radius: 11
-                                    color: Qt.rgba(1, 1, 1, 0.06)
+                                    color: Theme.inkP(0.06)
                                     border.width: 1
-                                    border.color: notesField.activeFocus ? Theme.netFg : Qt.rgba(1, 1, 1, 0.08)
+                                    border.color: notesField.activeFocus ? Theme.panel.netFg : Theme.inkP(0.08)
                                     implicitHeight: Math.max(96, notesField.implicitHeight + 20)
 
                                     TextArea {
@@ -1148,8 +1178,8 @@ PanelWindow {
                                         anchors.margins: 10
                                         text: notesData.text
                                         placeholderText: "Jot something down…"
-                                        placeholderTextColor: Qt.rgba(1, 1, 1, 0.3)
-                                        color: "white"
+                                        placeholderTextColor: Theme.inkP(0.3)
+                                        color: Theme.panel.text
                                         font.family: Theme.font; font.pixelSize: 13
                                         wrapMode: TextArea.Wrap
                                         selectByMouse: true
@@ -1176,7 +1206,7 @@ PanelWindow {
     component SecTitle: Row {
         property string text: ""
         property string glyph: ""
-        property color accent: Theme.accent
+        property color accent: Theme.panel.accent
         spacing: 7
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -1188,7 +1218,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             text: parent.text
             font.family: Theme.font; font.pixelSize: 11; font.bold: true
-            color: Qt.rgba(1, 1, 1, 0.55)
+            color: Theme.inkP(0.55)
         }
     }
 
@@ -1198,19 +1228,19 @@ PanelWindow {
         property int size: 38
         property int pixel: 16
         property bool filled: false
-        property color accent: Theme.accent
+        property color accent: Theme.panel.accent
         property bool enabled: true
         signal trigger()
         width: size; height: size; radius: size / 2
         color: filled ? accent
-               : cbHover.hovered ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.05)
+               : cbHover.hovered ? Theme.inkP(0.1) : Theme.inkP(0.05)
         opacity: enabled ? 1 : 0.35
         Behavior on color { ColorAnimation { duration: 110 } }
         Text {
             anchors.centerIn: parent
             text: cb.glyph
             font.family: Theme.iconFont; font.pixelSize: cb.pixel
-            color: cb.filled ? Qt.rgba(0.07, 0.07, 0.09, 1) : "white"
+            color: cb.filled ? Qt.rgba(0.07, 0.07, 0.09, 1) : Theme.panel.text
         }
         HoverHandler { id: cbHover; enabled: cb.enabled }
         MouseArea {
@@ -1234,7 +1264,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             text: st.label
             font.family: Theme.font; font.pixelSize: 10; font.bold: true
-            color: Qt.rgba(1, 1, 1, 0.45)
+            color: Theme.inkP(0.45)
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -1245,7 +1275,7 @@ PanelWindow {
                 width: 32; horizontalAlignment: Text.AlignHCenter
                 text: st.value + st.suffix
                 font.family: Theme.font; font.pixelSize: 12; font.bold: true
-                color: "white"
+                color: Theme.panel.text
             }
             CircleBtn { glyph: "\u{f0415}"; size: 22; pixel: 13; enabled: !w.pomoRunning; onTrigger: st.inc() }
         }
@@ -1256,7 +1286,7 @@ PanelWindow {
         topPadding: 4
         font.family: Theme.font; font.pixelSize: 10; font.bold: true
         font.letterSpacing: 1.5
-        color: Qt.rgba(1, 1, 1, 0.38)
+        color: Theme.inkP(0.38)
     }
 
     // full-width setting row: label on the left, an inline − value + stepper pill right
@@ -1273,20 +1303,20 @@ PanelWindow {
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             text: pr.label
             font.family: Theme.font; font.pixelSize: 13
-            color: Qt.rgba(1, 1, 1, 0.82)
+            color: Theme.inkP(0.82)
         }
         Rectangle {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: 112; height: 30; radius: 10
-            color: Qt.rgba(1, 1, 1, 0.05)
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09)
+            color: Theme.inkP(0.05)
+            border.width: 1; border.color: Theme.inkP(0.09)
             opacity: w.pomoRunning ? 0.4 : 1
             Text {
                 id: minusT
                 anchors.left: parent.left; anchors.leftMargin: 13; anchors.verticalCenter: parent.verticalCenter
                 text: "\u{f0374}"
                 font.family: Theme.iconFont; font.pixelSize: 16
-                color: minusHover.hovered ? "white" : Qt.rgba(1, 1, 1, 0.55)
+                color: minusHover.hovered ? Theme.panel.text : Theme.inkP(0.55)
                 HoverHandler { id: minusHover; enabled: !w.pomoRunning }
                 MouseArea { anchors.fill: parent; anchors.margins: -9; enabled: !w.pomoRunning; cursorShape: Qt.PointingHandCursor; onClicked: pr.dec() }
             }
@@ -1294,14 +1324,14 @@ PanelWindow {
                 anchors.centerIn: parent
                 text: pr.value + pr.unit
                 font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                color: "white"
+                color: Theme.panel.text
             }
             Text {
                 id: plusT
                 anchors.right: parent.right; anchors.rightMargin: 13; anchors.verticalCenter: parent.verticalCenter
                 text: "\u{f0415}"
                 font.family: Theme.iconFont; font.pixelSize: 16
-                color: plusHover.hovered ? "white" : Qt.rgba(1, 1, 1, 0.55)
+                color: plusHover.hovered ? Theme.panel.text : Theme.inkP(0.55)
                 HoverHandler { id: plusHover; enabled: !w.pomoRunning }
                 MouseArea { anchors.fill: parent; anchors.margins: -9; enabled: !w.pomoRunning; cursorShape: Qt.PointingHandCursor; onClicked: pr.inc() }
             }
@@ -1313,20 +1343,20 @@ PanelWindow {
         id: chip
         property string label: ""
         property bool active: false
-        property color accent: Theme.accent
+        property color accent: Theme.panel.accent
         signal trigger()
         implicitWidth: chipText.implicitWidth + 22
         height: 26; radius: 13
-        color: active ? accent : (chipHover.hovered ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.05))
+        color: active ? accent : (chipHover.hovered ? Theme.inkP(0.1) : Theme.inkP(0.05))
         border.width: 1
-        border.color: active ? accent : Qt.rgba(1, 1, 1, 0.1)
+        border.color: active ? accent : Theme.inkP(0.1)
         Behavior on color { ColorAnimation { duration: 120 } }
         Text {
             id: chipText
             anchors.centerIn: parent
             text: chip.label
             font.family: Theme.font; font.pixelSize: 11; font.bold: true
-            color: chip.active ? Qt.rgba(0.07, 0.07, 0.09, 1) : Qt.rgba(1, 1, 1, 0.75)
+            color: chip.active ? Qt.rgba(0.07, 0.07, 0.09, 1) : Theme.inkP(0.75)
         }
         HoverHandler { id: chipHover }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: chip.trigger() }
@@ -1337,7 +1367,7 @@ PanelWindow {
         id: sr
         property string label: ""
         property bool on: false
-        property color accent: Theme.accent
+        property color accent: Theme.panel.accent
         signal toggle()
         width: parent ? parent.width : 0
         height: 22
@@ -1345,15 +1375,15 @@ PanelWindow {
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             text: sr.label
             font.family: Theme.font; font.pixelSize: 12
-            color: Qt.rgba(1, 1, 1, 0.7)
+            color: Theme.inkP(0.7)
         }
         Rectangle {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: 36; height: 20; radius: 10
-            color: sr.on ? sr.accent : Qt.rgba(1, 1, 1, 0.12)
+            color: sr.on ? sr.accent : Theme.inkP(0.12)
             Behavior on color { ColorAnimation { duration: 140 } }
             Rectangle {
-                width: 15; height: 15; radius: 7.5; color: "white"
+                width: 15; height: 15; radius: 7.5; color: Theme.panel.text
                 anchors.verticalCenter: parent.verticalCenter
                 x: sr.on ? parent.width - width - 2.5 : 2.5
                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -1368,13 +1398,13 @@ PanelWindow {
         property string label: ""
         property string glyph: ""
         property bool on: false
-        property color accent: Theme.accent
+        property color accent: Theme.panel.accent
         signal trigger()
         height: 64; radius: 14
         color: on ? Qt.rgba(tt.accent.r, tt.accent.g, tt.accent.b, 0.16)
-               : (ttHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.04))
+               : (ttHover.hovered ? Theme.inkP(0.07) : Theme.inkP(0.04))
         border.width: 1
-        border.color: on ? tt.accent : Qt.rgba(1, 1, 1, 0.07)
+        border.color: on ? tt.accent : Theme.inkP(0.07)
         Behavior on color { ColorAnimation { duration: 130 } }
         Behavior on border.color { ColorAnimation { duration: 130 } }
         Column {
@@ -1384,7 +1414,7 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: tt.glyph
                 font.family: Theme.iconFont; font.pixelSize: 20
-                color: tt.on ? tt.accent : Qt.rgba(1, 1, 1, 0.55)
+                color: tt.on ? tt.accent : Theme.inkP(0.55)
                 Behavior on color { ColorAnimation { duration: 130 } }
             }
             Text {
@@ -1394,7 +1424,7 @@ PanelWindow {
                 text: tt.label
                 elide: Text.ElideRight
                 font.family: Theme.font; font.pixelSize: 10; font.bold: tt.on
-                color: tt.on ? "white" : Qt.rgba(1, 1, 1, 0.5)
+                color: tt.on ? Theme.panel.text : Theme.inkP(0.5)
             }
         }
         HoverHandler { id: ttHover }
@@ -1405,21 +1435,21 @@ PanelWindow {
         id: pb
         property string label: ""
         property bool filled: false
-        property color accent: Theme.accent
+        property color accent: Theme.panel.accent
         signal trigger()
         implicitWidth: pbText.implicitWidth + 30
         height: 34; radius: 17
         color: filled ? accent
-               : pbHover.hovered ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.05)
+               : pbHover.hovered ? Theme.inkP(0.1) : Theme.inkP(0.05)
         border.width: filled ? 0 : 1
-        border.color: Qt.rgba(1, 1, 1, 0.1)
+        border.color: Theme.inkP(0.1)
         Behavior on color { ColorAnimation { duration: 110 } }
         Text {
             id: pbText
             anchors.centerIn: parent
             text: pb.label
             font.family: Theme.font; font.pixelSize: 13; font.bold: true
-            color: pb.filled ? Qt.rgba(0.07, 0.07, 0.09, 1) : "white"
+            color: pb.filled ? Qt.rgba(0.07, 0.07, 0.09, 1) : Theme.panel.text
         }
         HoverHandler { id: pbHover }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pb.trigger() }

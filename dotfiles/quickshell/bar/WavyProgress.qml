@@ -21,8 +21,8 @@ Item {
     id: root
 
     property real  progress: 0                              // 0..1
-    property color activeColor: "white"
-    property color trackColor: Qt.rgba(1, 1, 1, 0.10)
+    property color activeColor: Theme.panel.text
+    property color trackColor: Theme.inkP(0.10)
     property bool  playing: true
 
     property real amplitude: 3                              // peak, px

@@ -137,6 +137,17 @@ PanelWindow {
     readonly property var batt: UPower.displayDevice
     readonly property bool hasBatt: batt && batt.isLaptopBattery
     readonly property int battPercent: batt ? Math.round(batt.percentage * 100) : 0
+    // Battery is the one control whose colour is information rather than
+    // decoration — so it keeps a hue of its own, but has to earn it by tracking
+    // the level. It used to be a fixed green at 8% and at 98% alike, which is a
+    // colour that tells you nothing.
+    function battColor() {
+        if (!batt) return Theme.inkP(0.5)
+        if (batt.state === UPowerDeviceState.Charging) return Theme.panel.green
+        if (battPercent <= 10) return Theme.panel.red
+        if (battPercent <= 25) return Theme.panel.yellow
+        return Theme.panel.green
+    }
     function battIcon() {
         if (!batt) return "\u{f0079}"
         if (batt.state === UPowerDeviceState.Charging) return "\u{f0083}"
@@ -361,11 +372,11 @@ PanelWindow {
                : (Theme.topMargin + Theme.pillHeight + 2)
             radius: 24
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.popupBg }
-                GradientStop { position: 1.0; color: Theme.popupBg2 }
+                GradientStop { position: 0.0; color: Theme.panel.popupBg }
+                GradientStop { position: 1.0; color: Theme.panel.popupBg2 }
             }
             border.width: 1
-            border.color: Theme.popupBorder
+            border.color: Theme.panel.popupBorder
 
             // swallow clicks on the card so they don't reach the catcher
             MouseArea { anchors.fill: parent }
@@ -378,7 +389,7 @@ PanelWindow {
                 height: 70
                 radius: parent.radius
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                    GradientStop { position: 0.0; color: Theme.inkP(0.05) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -402,7 +413,7 @@ PanelWindow {
                         text: "Control Center"
                         font.family: Theme.font; font.pixelSize: 13; font.bold: true
                         font.letterSpacing: 0.3
-                        color: Qt.rgba(1, 1, 1, 0.92)
+                        color: Theme.inkP(0.92)
                     }
 
                     // Two sub-columns. Narrow modes: Grid is 1 column, so leftCol stacks
@@ -433,11 +444,11 @@ PanelWindow {
                             height: 62
                             radius: 17
                             readonly property bool on: Net.wifiEnabled || Net.ethernet
-                            color: on ? Qt.rgba(Theme.wifiFg.r, Theme.wifiFg.g, Theme.wifiFg.b, 0.17)
-                                   : wifiTileHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.05)
+                            color: on ? Qt.rgba(Theme.panel.wifiFg.r, Theme.panel.wifiFg.g, Theme.panel.wifiFg.b, 0.17)
+                                   : wifiTileHover.hovered ? Theme.inkP(0.08) : Theme.inkP(0.05)
                             border.width: 1
-                            border.color: on ? Qt.rgba(Theme.wifiFg.r, Theme.wifiFg.g, Theme.wifiFg.b, 0.40)
-                                          : Qt.rgba(1, 1, 1, 0.07)
+                            border.color: on ? Qt.rgba(Theme.panel.wifiFg.r, Theme.panel.wifiFg.g, Theme.panel.wifiFg.b, 0.40)
+                                          : Theme.inkP(0.07)
                             Behavior on color { ColorAnimation { duration: 130 } }
                             HoverHandler { id: wifiTileHover }
 
@@ -455,8 +466,8 @@ PanelWindow {
                                 Rectangle {
                                     width: 38; height: 38; radius: 12
                                     anchors.verticalCenter: parent.verticalCenter
-                                    color: wifiTile.on ? Qt.rgba(Theme.wifiFg.r, Theme.wifiFg.g, Theme.wifiFg.b, 0.30)
-                                                       : Qt.rgba(1, 1, 1, 0.10)
+                                    color: wifiTile.on ? Qt.rgba(Theme.panel.wifiFg.r, Theme.panel.wifiFg.g, Theme.panel.wifiFg.b, 0.30)
+                                                       : Theme.inkP(0.10)
                                     Behavior on color { ColorAnimation { duration: 130 } }
                                     Text {
                                         anchors.centerIn: parent
@@ -464,7 +475,7 @@ PanelWindow {
                                               : !Net.wifiEnabled ? "\u{f092d}"
                                               : Net.connected ? "\u{f0928}" : "\u{f092f}"
                                         font.family: Theme.iconFont; font.pixelSize: 18
-                                        color: wifiTile.on ? Theme.wifiFg : Qt.rgba(1, 1, 1, 0.6)
+                                        color: wifiTile.on ? Theme.panel.wifiFg : Theme.inkP(0.6)
                                     }
                                     MouseArea {
                                         anchors.fill: parent
@@ -479,13 +490,13 @@ PanelWindow {
                                     Text {
                                         text: "Wi-Fi"
                                         font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                        color: "white"
+                                        color: Theme.panel.text
                                     }
                                     Text {
                                         width: parent.width
                                         text: cc.wifiStatusText()
                                         font.family: Theme.font; font.pixelSize: 10
-                                        color: Qt.rgba(1, 1, 1, 0.5)
+                                        color: Theme.inkP(0.5)
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -495,7 +506,7 @@ PanelWindow {
                                 anchors.bottom: parent.bottom; anchors.bottomMargin: 6
                                 text: "\u{f0140}"
                                 font.family: Theme.iconFont; font.pixelSize: 11
-                                color: Qt.rgba(1, 1, 1, 0.35)
+                                color: Theme.inkP(0.35)
                                 rotation: cc.wifiExpanded ? 180 : 0
                                 Behavior on rotation { NumberAnimation { duration: 150 } }
                             }
@@ -507,11 +518,11 @@ PanelWindow {
                             width: parent.tileW
                             height: 62
                             radius: 17
-                            color: cc.btOn ? Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.17)
-                                   : btTileHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.05)
+                            color: cc.btOn ? Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.17)
+                                   : btTileHover.hovered ? Theme.inkP(0.08) : Theme.inkP(0.05)
                             border.width: 1
-                            border.color: cc.btOn ? Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.40)
-                                          : Qt.rgba(1, 1, 1, 0.07)
+                            border.color: cc.btOn ? Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.40)
+                                          : Theme.inkP(0.07)
                             Behavior on color { ColorAnimation { duration: 130 } }
                             HoverHandler { id: btTileHover }
 
@@ -529,14 +540,14 @@ PanelWindow {
                                 Rectangle {
                                     width: 38; height: 38; radius: 12
                                     anchors.verticalCenter: parent.verticalCenter
-                                    color: cc.btOn ? Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.30)
-                                                   : Qt.rgba(1, 1, 1, 0.10)
+                                    color: cc.btOn ? Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.30)
+                                                   : Theme.inkP(0.10)
                                     Behavior on color { ColorAnimation { duration: 130 } }
                                     Text {
                                         anchors.centerIn: parent
                                         text: !cc.btOn ? "\u{f00b2}" : cc.btConnected ? "\u{f00b1}" : "\u{f00af}"
                                         font.family: Theme.iconFont; font.pixelSize: 18
-                                        color: cc.btOn ? Theme.btFg : Qt.rgba(1, 1, 1, 0.6)
+                                        color: cc.btOn ? Theme.panel.btFg : Theme.inkP(0.6)
                                     }
                                     MouseArea {
                                         anchors.fill: parent
@@ -551,13 +562,13 @@ PanelWindow {
                                     Text {
                                         text: "Bluetooth"
                                         font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                        color: "white"
+                                        color: Theme.panel.text
                                     }
                                     Text {
                                         width: parent.width
                                         text: cc.btStatusText()
                                         font.family: Theme.font; font.pixelSize: 10
-                                        color: Qt.rgba(1, 1, 1, 0.5)
+                                        color: Theme.inkP(0.5)
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -567,7 +578,7 @@ PanelWindow {
                                 anchors.bottom: parent.bottom; anchors.bottomMargin: 6
                                 text: "\u{f0140}"
                                 font.family: Theme.iconFont; font.pixelSize: 11
-                                color: Qt.rgba(1, 1, 1, 0.35)
+                                color: Theme.inkP(0.35)
                                 rotation: cc.btExpanded ? 180 : 0
                                 Behavior on rotation { NumberAnimation { duration: 150 } }
                             }
@@ -587,11 +598,11 @@ PanelWindow {
                             height: 54
                             radius: 14
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20) }
-                                GradientStop { position: 1.0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.09) }
+                                GradientStop { position: 0.0; color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.20) }
+                                GradientStop { position: 1.0; color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.09) }
                             }
                             border.width: 1
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42)
+                            border.color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.42)
                             Row {
                                 anchors.left: parent.left; anchors.leftMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
@@ -599,17 +610,17 @@ PanelWindow {
                                 Rectangle {
                                     width: 32; height: 32; radius: 10
                                     anchors.verticalCenter: parent.verticalCenter
-                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                                    Text { anchors.centerIn: parent; text: "\u{f0200}"; font.family: Theme.iconFont; font.pixelSize: 17; color: Theme.accent }
+                                    color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.18)
+                                    Text { anchors.centerIn: parent; text: "\u{f0200}"; font.family: Theme.iconFont; font.pixelSize: 17; color: Theme.panel.accent }
                                 }
                                 Column {
                                     anchors.verticalCenter: parent.verticalCenter
                                     spacing: 2
-                                    Text { text: "Ethernet"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white" }
+                                    Text { text: "Ethernet"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.panel.text }
                                     Text {
                                         text: "Connected" + (Net.ethIp ? "  ·  " + Net.ethIp : "")
                                         font.family: Theme.font; font.pixelSize: 10
-                                        color: Qt.rgba(1, 1, 1, 0.6)
+                                        color: Theme.inkP(0.6)
                                     }
                                 }
                             }
@@ -617,8 +628,8 @@ PanelWindow {
                                 anchors.right: parent.right; anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: wTag.implicitWidth + 16; height: 21; radius: 10
-                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
-                                Text { id: wTag; anchors.centerIn: parent; text: "WIRED"; font.family: Theme.font; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1; color: Theme.accent }
+                                color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.20)
+                                Text { id: wTag; anchors.centerIn: parent; text: "WIRED"; font.family: Theme.font; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1; color: Theme.panel.accent }
                             }
                         }
 
@@ -629,28 +640,28 @@ PanelWindow {
                             height: 54
                             radius: 14
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(Theme.wifiFg.r, Theme.wifiFg.g, Theme.wifiFg.b, 0.22) }
-                                GradientStop { position: 1.0; color: Qt.rgba(Theme.wifiFg.r, Theme.wifiFg.g, Theme.wifiFg.b, 0.10) }
+                                GradientStop { position: 0.0; color: Qt.rgba(Theme.panel.wifiFg.r, Theme.panel.wifiFg.g, Theme.panel.wifiFg.b, 0.22) }
+                                GradientStop { position: 1.0; color: Qt.rgba(Theme.panel.wifiFg.r, Theme.panel.wifiFg.g, Theme.panel.wifiFg.b, 0.10) }
                             }
                             border.width: 1
-                            border.color: Qt.rgba(Theme.wifiFg.r, Theme.wifiFg.g, Theme.wifiFg.b, 0.45)
+                            border.color: Qt.rgba(Theme.panel.wifiFg.r, Theme.panel.wifiFg.g, Theme.panel.wifiFg.b, 0.45)
                             Row {
                                 anchors.left: parent.left; anchors.leftMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 11
                                 Text {
                                     text: cc.sigIcon(Net.signalStrength)
-                                    font.family: Theme.iconFont; font.pixelSize: 21; color: Theme.wifiFg
+                                    font.family: Theme.iconFont; font.pixelSize: 21; color: Theme.panel.wifiFg
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Column {
                                     anchors.verticalCenter: parent.verticalCenter
                                     spacing: 2
-                                    Text { text: Net.ssid; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white" }
+                                    Text { text: Net.ssid; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.panel.text }
                                     Text {
                                         text: "Connected" + (Net.ipAddr ? "  ·  " + Net.ipAddr : "")
                                         font.family: Theme.font; font.pixelSize: 10
-                                        color: Qt.rgba(1, 1, 1, 0.6)
+                                        color: Theme.inkP(0.6)
                                     }
                                 }
                             }
@@ -659,8 +670,8 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 7
                                 Rectangle {
-                                    width: 30; height: 30; radius: 15; color: Qt.rgba(1, 1, 1, 0.12)
-                                    Text { anchors.centerIn: parent; text: "\u{f05aa}"; font.family: Theme.iconFont; font.pixelSize: 14; color: "white" }
+                                    width: 30; height: 30; radius: 15; color: Theme.inkP(0.12)
+                                    Text { anchors.centerIn: parent; text: "\u{f05aa}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.panel.text }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Net.disconnect() }
                                 }
                                 Rectangle {
@@ -677,22 +688,22 @@ PanelWindow {
                             visible: cc.typing
                             height: 46
                             radius: 13
-                            color: Qt.rgba(1, 1, 1, 0.08)
+                            color: Theme.inkP(0.08)
                             border.width: 1
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.65)
+                            border.color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.65)
                             Row {
                                 anchors.fill: parent
                                 anchors.leftMargin: 13; anchors.rightMargin: 8
                                 spacing: 9
-                                Text { text: "\u{f033e}"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "\u{f033e}"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.panel.accent; anchors.verticalCenter: parent.verticalCenter }
                                 TextField {
                                     id: pwField
                                     width: parent.width - 95 - 34
                                     anchors.verticalCenter: parent.verticalCenter
                                     placeholderText: "Password for " + cc.pwTarget
-                                    placeholderTextColor: Qt.rgba(1, 1, 1, 0.42)
+                                    placeholderTextColor: Theme.inkP(0.42)
                                     echoMode: cc.pwReveal ? TextInput.Normal : TextInput.Password
-                                    color: "white"
+                                    color: Theme.panel.text
                                     font.family: Theme.font; font.pixelSize: 13
                                     verticalAlignment: TextInput.AlignVCenter
                                     topPadding: 0; bottomPadding: 0; leftPadding: 0; rightPadding: 0
@@ -703,14 +714,14 @@ PanelWindow {
                                 Text {   // reveal toggle
                                     text: cc.pwReveal ? "\u{f0209}" : "\u{f0208}"
                                     font.family: Theme.iconFont; font.pixelSize: 15
-                                    color: cc.pwReveal ? Theme.accent : Qt.rgba(1, 1, 1, 0.5)
+                                    color: cc.pwReveal ? Theme.panel.accent : Theme.inkP(0.5)
                                     anchors.verticalCenter: parent.verticalCenter
                                     MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: cc.pwReveal = !cc.pwReveal }
                                 }
                                 Rectangle {
                                     width: 58; height: 32; radius: 10
                                     anchors.verticalCenter: parent.verticalCenter
-                                    color: Theme.accent
+                                    color: Theme.panel.accent
                                     Text { anchors.centerIn: parent; text: "Join"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "#06121c" }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.submitPassword() }
                                 }
@@ -723,9 +734,9 @@ PanelWindow {
                             visible: cc.hiddenForm
                             height: 178
                             radius: 14
-                            color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.inkP(0.06)
                             border.width: 1
-                            border.color: Qt.rgba(Theme.wifiFg.r, Theme.wifiFg.g, Theme.wifiFg.b, 0.45)
+                            border.color: Qt.rgba(Theme.panel.wifiFg.r, Theme.panel.wifiFg.g, Theme.panel.wifiFg.b, 0.45)
                             Column {
                                 anchors.fill: parent
                                 anchors.margins: 13
@@ -733,20 +744,20 @@ PanelWindow {
                                 Text {
                                     text: "Join a hidden network"
                                     font.family: Theme.font; font.pixelSize: 12; font.bold: true
-                                    color: "white"
+                                    color: Theme.panel.text
                                 }
                                 // SSID
                                 Rectangle {
                                     width: parent.width; height: 38; radius: 11
-                                    color: Qt.rgba(1, 1, 1, 0.08)
+                                    color: Theme.inkP(0.08)
                                     border.width: 1
-                                    border.color: hiddenSsid.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.6)
-                                                                          : Qt.rgba(1, 1, 1, 0.06)
+                                    border.color: hiddenSsid.activeFocus ? Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.6)
+                                                                          : Theme.inkP(0.06)
                                     Text {
                                         anchors.left: parent.left; anchors.leftMargin: 12
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "\u{f092f}"; font.family: Theme.iconFont; font.pixelSize: 15
-                                        color: Qt.rgba(1, 1, 1, 0.45)
+                                        color: Theme.inkP(0.45)
                                     }
                                     TextField {
                                         id: hiddenSsid
@@ -754,8 +765,8 @@ PanelWindow {
                                         leftPadding: 38; rightPadding: 12; topPadding: 0; bottomPadding: 0
                                         verticalAlignment: TextInput.AlignVCenter
                                         placeholderText: "Network name (SSID)"
-                                        placeholderTextColor: Qt.rgba(1, 1, 1, 0.4)
-                                        color: "white"; font.family: Theme.font; font.pixelSize: 13
+                                        placeholderTextColor: Theme.inkP(0.4)
+                                        color: Theme.panel.text; font.family: Theme.font; font.pixelSize: 13
                                         background: Item {}
                                         onAccepted: hiddenPw.forceActiveFocus()
                                         Keys.onEscapePressed: cc.cancelHidden()
@@ -764,15 +775,15 @@ PanelWindow {
                                 // password (optional)
                                 Rectangle {
                                     width: parent.width; height: 38; radius: 11
-                                    color: Qt.rgba(1, 1, 1, 0.08)
+                                    color: Theme.inkP(0.08)
                                     border.width: 1
-                                    border.color: hiddenPw.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.6)
-                                                                        : Qt.rgba(1, 1, 1, 0.06)
+                                    border.color: hiddenPw.activeFocus ? Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.6)
+                                                                        : Theme.inkP(0.06)
                                     Text {
                                         anchors.left: parent.left; anchors.leftMargin: 12
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "\u{f033e}"; font.family: Theme.iconFont; font.pixelSize: 14
-                                        color: Qt.rgba(1, 1, 1, 0.45)
+                                        color: Theme.inkP(0.45)
                                     }
                                     TextField {
                                         id: hiddenPw
@@ -780,9 +791,9 @@ PanelWindow {
                                         leftPadding: 38; rightPadding: 40; topPadding: 0; bottomPadding: 0
                                         verticalAlignment: TextInput.AlignVCenter
                                         placeholderText: "Password (if any)"
-                                        placeholderTextColor: Qt.rgba(1, 1, 1, 0.4)
+                                        placeholderTextColor: Theme.inkP(0.4)
                                         echoMode: cc.pwReveal ? TextInput.Normal : TextInput.Password
-                                        color: "white"; font.family: Theme.font; font.pixelSize: 13
+                                        color: Theme.panel.text; font.family: Theme.font; font.pixelSize: 13
                                         background: Item {}
                                         onAccepted: cc.submitHidden()
                                         Keys.onEscapePressed: cc.cancelHidden()
@@ -792,7 +803,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: cc.pwReveal ? "\u{f0209}" : "\u{f0208}"
                                         font.family: Theme.iconFont; font.pixelSize: 15
-                                        color: cc.pwReveal ? Theme.accent : Qt.rgba(1, 1, 1, 0.5)
+                                        color: cc.pwReveal ? Theme.panel.accent : Theme.inkP(0.5)
                                         MouseArea { anchors.fill: parent; anchors.margins: -7; cursorShape: Qt.PointingHandCursor; onClicked: cc.pwReveal = !cc.pwReveal }
                                     }
                                 }
@@ -802,17 +813,17 @@ PanelWindow {
                                     spacing: 8
                                     Rectangle {
                                         width: 72; height: 30; radius: 10
-                                        color: cancelHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                                        color: cancelHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.05)
                                         HoverHandler { id: cancelHover }
-                                        Text { anchors.centerIn: parent; text: "Cancel"; font.family: Theme.font; font.pixelSize: 12; color: Qt.rgba(1, 1, 1, 0.8) }
+                                        Text { anchors.centerIn: parent; text: "Cancel"; font.family: Theme.font; font.pixelSize: 12; color: Theme.inkP(0.8) }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.cancelHidden() }
                                     }
                                     Rectangle {
                                         width: 72; height: 30; radius: 10
-                                        color: hiddenSsid.text.length ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                                        color: hiddenSsid.text.length ? Theme.panel.accent : Theme.inkP(0.12)
                                         Behavior on color { ColorAnimation { duration: 120 } }
                                         Text { anchors.centerIn: parent; text: "Join"; font.family: Theme.font; font.pixelSize: 12; font.bold: true
-                                               color: hiddenSsid.text.length ? "#06121c" : Qt.rgba(1, 1, 1, 0.4) }
+                                               color: hiddenSsid.text.length ? "#06121c" : Theme.inkP(0.4) }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.submitHidden() }
                                     }
                                 }
@@ -841,7 +852,7 @@ PanelWindow {
                                         height: modelData.active ? 0 : 42
                                     visible: !modelData.active
                                     radius: 11
-                                    color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                                    color: rowHover.hovered ? Theme.inkP(0.08) : "transparent"
                                     HoverHandler { id: rowHover }
                                     Row {
                                         anchors.left: parent.left; anchors.leftMargin: 9
@@ -850,12 +861,12 @@ PanelWindow {
                                         Text {
                                             text: cc.sigIcon(modelData.signal)
                                             font.family: Theme.iconFont; font.pixelSize: 17
-                                            color: Qt.rgba(1, 1, 1, 0.85)
+                                            color: Theme.inkP(0.85)
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
                                         Text {
                                             text: modelData.ssid
-                                            font.family: Theme.font; font.pixelSize: 13; color: "white"
+                                            font.family: Theme.font; font.pixelSize: 13; color: Theme.panel.text
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
                                     }
@@ -866,12 +877,12 @@ PanelWindow {
                                         Text {
                                             visible: Net.isKnown(modelData.ssid)
                                             text: "saved"; font.family: Theme.font; font.pixelSize: 10
-                                            color: Qt.rgba(1, 1, 1, 0.4); anchors.verticalCenter: parent.verticalCenter
+                                            color: Theme.inkP(0.4); anchors.verticalCenter: parent.verticalCenter
                                         }
                                         Text {
                                             visible: modelData.secure
                                             text: "\u{f033e}"; font.family: Theme.iconFont; font.pixelSize: 12
-                                            color: Qt.rgba(1, 1, 1, 0.4); anchors.verticalCenter: parent.verticalCenter
+                                            color: Theme.inkP(0.4); anchors.verticalCenter: parent.verticalCenter
                                         }
                                     }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.pickNet(modelData) }
@@ -886,7 +897,7 @@ PanelWindow {
                             visible: !cc.hiddenForm
                             height: 38
                             radius: 11
-                            color: hiddenRowHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                            color: hiddenRowHover.hovered ? Theme.inkP(0.08) : "transparent"
                             HoverHandler { id: hiddenRowHover }
                             Row {
                                 anchors.left: parent.left; anchors.leftMargin: 9
@@ -894,11 +905,11 @@ PanelWindow {
                                 spacing: 12
                                 Text {
                                     text: "\u{f0419}"; font.family: Theme.iconFont; font.pixelSize: 16
-                                    color: Qt.rgba(1, 1, 1, 0.6); anchors.verticalCenter: parent.verticalCenter
+                                    color: Theme.inkP(0.6); anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
                                     text: "Join a hidden network…"
-                                    font.family: Theme.font; font.pixelSize: 13; color: Qt.rgba(1, 1, 1, 0.78)
+                                    font.family: Theme.font; font.pixelSize: 13; color: Theme.inkP(0.78)
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -917,13 +928,13 @@ PanelWindow {
                                       : Net.scanning ? "Scanning…"
                                       : Net.networks.length + " networks"
                                 font.family: Theme.font; font.pixelSize: 11
-                                color: Net.lastError.length ? "#e35b5b" : Qt.rgba(1, 1, 1, 0.45)
+                                color: Net.lastError.length ? "#e35b5b" : Theme.inkP(0.45)
                             }
                             Rectangle {
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 height: 26; width: rescanRow.implicitWidth + 18; radius: 13
-                                color: rescanHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                                color: rescanHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.05)
                                 HoverHandler { id: rescanHover }
                                 Row {
                                     id: rescanRow
@@ -931,10 +942,10 @@ PanelWindow {
                                     spacing: 6
                                     Text {
                                         text: "\u{f0450}"; font.family: Theme.iconFont; font.pixelSize: 12
-                                        color: Qt.rgba(1, 1, 1, 0.8); anchors.verticalCenter: parent.verticalCenter
+                                        color: Theme.inkP(0.8); anchors.verticalCenter: parent.verticalCenter
                                         RotationAnimation on rotation { running: Net.scanning; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
                                     }
-                                    Text { text: "Rescan"; font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.8); anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Rescan"; font.family: Theme.font; font.pixelSize: 11; color: Theme.inkP(0.8); anchors.verticalCenter: parent.verticalCenter }
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Net.rescan() }
                             }
@@ -968,7 +979,7 @@ PanelWindow {
                                         width: parent.width
                                         height: 48
                                     radius: 11
-                                    color: devHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                                    color: devHover.hovered ? Theme.inkP(0.08) : "transparent"
                                     HoverHandler { id: devHover }
                                     MouseArea {
                                         anchors.fill: parent
@@ -1000,7 +1011,7 @@ PanelWindow {
                                                 anchors.centerIn: parent
                                                 visible: devIcon.status !== Image.Ready
                                                 text: "\u{f00af}"; font.family: Theme.iconFont; font.pixelSize: 16
-                                                color: Qt.rgba(1, 1, 1, 0.8)
+                                                color: Theme.inkP(0.8)
                                             }
                                         }
                                         Column {
@@ -1009,7 +1020,7 @@ PanelWindow {
                                             Text {
                                                 text: dev.deviceName || dev.name || dev.address
                                                 font.family: Theme.font; font.pixelSize: 13
-                                                color: dev.connected ? "white" : Qt.rgba(1, 1, 1, 0.92)
+                                                color: dev.connected ? Theme.panel.text : Theme.inkP(0.92)
                                                 elide: Text.ElideRight
                                                 width: leftCol.width - 150
                                             }
@@ -1020,7 +1031,7 @@ PanelWindow {
                                                       : dev.state === BluetoothDeviceState.Connecting ? "Connecting…"
                                                       : dev.paired ? "Paired" : "Tap to connect"
                                                 font.family: Theme.font; font.pixelSize: 10
-                                                color: dev.connected ? Theme.btFg : Qt.rgba(1, 1, 1, 0.5)
+                                                color: dev.connected ? Theme.panel.btFg : Theme.inkP(0.5)
                                             }
                                         }
                                     }
@@ -1046,13 +1057,13 @@ PanelWindow {
                             visible: cc.btOn && cc.btDevList.length === 0
                             text: (cc.btAdapter && cc.btAdapter.discovering) ? "Searching for devices…" : "No devices found"
                             font.family: Theme.font; font.pixelSize: 12
-                            color: Qt.rgba(1, 1, 1, 0.45)
+                            color: Theme.inkP(0.45)
                         }
                         Text {
                             visible: !cc.btOn
                             text: "Bluetooth is off"
                             font.family: Theme.font; font.pixelSize: 12
-                            color: Qt.rgba(1, 1, 1, 0.45)
+                            color: Theme.inkP(0.45)
                         }
 
                         Item {
@@ -1063,7 +1074,7 @@ PanelWindow {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 height: 26; width: scanRow.implicitWidth + 18; radius: 13
-                                color: scanHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                                color: scanHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.05)
                                 HoverHandler { id: scanHover }
                                 Row {
                                     id: scanRow
@@ -1071,10 +1082,10 @@ PanelWindow {
                                     spacing: 6
                                     Text {
                                         text: "\u{f0210}"; font.family: Theme.iconFont; font.pixelSize: 12
-                                        color: Qt.rgba(1, 1, 1, 0.8); anchors.verticalCenter: parent.verticalCenter
+                                        color: Theme.inkP(0.8); anchors.verticalCenter: parent.verticalCenter
                                         RotationAnimation on rotation { running: cc.btAdapter ? cc.btAdapter.discovering : false; loops: Animation.Infinite; from: 0; to: 360; duration: 1100 }
                                     }
-                                    Text { text: "Scan"; font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.8); anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Scan"; font.family: Theme.font; font.pixelSize: 11; color: Theme.inkP(0.8); anchors.verticalCenter: parent.verticalCenter }
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (cc.btAdapter) cc.btAdapter.discovering = !cc.btAdapter.discovering }
                             }
@@ -1082,14 +1093,14 @@ PanelWindow {
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 height: 26; width: mgrRow.implicitWidth + 18; radius: 13
-                                color: mgrHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                                color: mgrHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.05)
                                 HoverHandler { id: mgrHover }
                                 Row {
                                     id: mgrRow
                                     anchors.centerIn: parent
                                     spacing: 6
-                                    Text { text: "\u{f0493}"; font.family: Theme.iconFont; font.pixelSize: 12; color: Qt.rgba(1, 1, 1, 0.8); anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: "Settings"; font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.8); anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "\u{f0493}"; font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.inkP(0.8); anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Settings"; font.family: Theme.font; font.pixelSize: 11; color: Theme.inkP(0.8); anchors.verticalCenter: parent.verticalCenter }
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { cc.open = false; cc.launch("hyprctl dispatch 'hl.dsp.exec_cmd(\"blueman-manager\", {float = true, center = true})'") } }
                             }
@@ -1103,11 +1114,11 @@ PanelWindow {
                         height: 62
                         radius: 17
                         readonly property bool on: Hotspot.active
-                        color: on ? Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.17)
-                               : hsTileHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.05)
+                        color: on ? Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.17)
+                               : hsTileHover.hovered ? Theme.inkP(0.08) : Theme.inkP(0.05)
                         border.width: 1
-                        border.color: on ? Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.40)
-                                      : Qt.rgba(1, 1, 1, 0.07)
+                        border.color: on ? Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.40)
+                                      : Theme.inkP(0.07)
                         Behavior on color { ColorAnimation { duration: 130 } }
                         HoverHandler { id: hsTileHover }
 
@@ -1132,14 +1143,14 @@ PanelWindow {
                             Rectangle {   // icon square doubles as a quick on/off toggle
                                 width: 38; height: 38; radius: 12
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: hotspotTile.on ? Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.30)
-                                                      : Qt.rgba(1, 1, 1, 0.10)
+                                color: hotspotTile.on ? Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.30)
+                                                      : Theme.inkP(0.10)
                                 Behavior on color { ColorAnimation { duration: 130 } }
                                 Text {
                                     anchors.centerIn: parent
                                     text: "\u{f0003}"
                                     font.family: Theme.iconFont; font.pixelSize: 19
-                                    color: hotspotTile.on ? Theme.hotspotFg : Qt.rgba(1, 1, 1, 0.6)
+                                    color: hotspotTile.on ? Theme.panel.hotspotFg : Theme.inkP(0.6)
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -1166,7 +1177,7 @@ PanelWindow {
                                 Text {
                                     text: "Hotspot"
                                     font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                    color: "white"
+                                    color: Theme.panel.text
                                 }
                                 Text {
                                     width: parent.width
@@ -1177,8 +1188,8 @@ PanelWindow {
                                                 : ""))
                                           : "Off"
                                     font.family: Theme.font; font.pixelSize: 10
-                                    color: Hotspot.active ? Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.9)
-                                                          : Qt.rgba(1, 1, 1, 0.5)
+                                    color: Hotspot.active ? Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.9)
+                                                          : Theme.inkP(0.5)
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1188,7 +1199,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "\u{f0140}"
                             font.family: Theme.iconFont; font.pixelSize: 11
-                            color: Qt.rgba(1, 1, 1, 0.35)
+                            color: Theme.inkP(0.35)
                             rotation: cc.hotspotExpanded ? 180 : 0
                             Behavior on rotation { NumberAnimation { duration: 150 } }
                         }
@@ -1207,11 +1218,11 @@ PanelWindow {
                             height: 54
                             radius: 14
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.22) }
-                                GradientStop { position: 1.0; color: Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.10) }
+                                GradientStop { position: 0.0; color: Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.22) }
+                                GradientStop { position: 1.0; color: Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.10) }
                             }
                             border.width: 1
-                            border.color: Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.45)
+                            border.color: Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.45)
                             Row {
                                 anchors.left: parent.left; anchors.leftMargin: 12
                                 anchors.right: hsStop.left; anchors.rightMargin: 10
@@ -1219,7 +1230,7 @@ PanelWindow {
                                 spacing: 11
                                 Text {
                                     text: "\u{f0003}"
-                                    font.family: Theme.iconFont; font.pixelSize: 21; color: Theme.hotspotFg
+                                    font.family: Theme.iconFont; font.pixelSize: 21; color: Theme.panel.hotspotFg
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Column {
@@ -1227,13 +1238,13 @@ PanelWindow {
                                     spacing: 2
                                     Text {
                                         text: Hotspot.ssid; font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                        color: "white"; elide: Text.ElideRight; width: leftCol.width - 130
+                                        color: Theme.panel.text; elide: Text.ElideRight; width: leftCol.width - 130
                                     }
                                     Text {
                                         text: "Broadcasting" + (Hotspot.clients > 0
                                               ? "  ·  " + Hotspot.clients + (Hotspot.clients === 1 ? " device" : " devices") : "")
                                         font.family: Theme.font; font.pixelSize: 10
-                                        color: Qt.rgba(1, 1, 1, 0.6)
+                                        color: Theme.inkP(0.6)
                                     }
                                 }
                             }
@@ -1257,15 +1268,15 @@ PanelWindow {
                         // network name (SSID)
                         Rectangle {
                             width: parent.width; height: 44; radius: 12
-                            color: Qt.rgba(1, 1, 1, 0.08)
+                            color: Theme.inkP(0.08)
                             border.width: 1
-                            border.color: hsSsidField.activeFocus ? Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.6)
-                                                                   : Qt.rgba(1, 1, 1, 0.06)
+                            border.color: hsSsidField.activeFocus ? Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.6)
+                                                                   : Theme.inkP(0.06)
                             Text {
                                 anchors.left: parent.left; anchors.leftMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "\u{f0003}"; font.family: Theme.iconFont; font.pixelSize: 15
-                                color: Qt.rgba(1, 1, 1, 0.45)
+                                color: Theme.inkP(0.45)
                             }
                             TextField {
                                 id: hsSsidField
@@ -1273,8 +1284,8 @@ PanelWindow {
                                 leftPadding: 40; rightPadding: 12; topPadding: 0; bottomPadding: 0
                                 verticalAlignment: TextInput.AlignVCenter
                                 placeholderText: "Network name (SSID)"
-                                placeholderTextColor: Qt.rgba(1, 1, 1, 0.4)
-                                color: "white"; font.family: Theme.font; font.pixelSize: 13
+                                placeholderTextColor: Theme.inkP(0.4)
+                                color: Theme.panel.text; font.family: Theme.font; font.pixelSize: 13
                                 background: Item {}
                                 onAccepted: hsPwField.forceActiveFocus()
                                 Keys.onEscapePressed: cc.hotspotExpanded = false
@@ -1284,15 +1295,15 @@ PanelWindow {
                         // password
                         Rectangle {
                             width: parent.width; height: 44; radius: 12
-                            color: Qt.rgba(1, 1, 1, 0.08)
+                            color: Theme.inkP(0.08)
                             border.width: 1
-                            border.color: hsPwField.activeFocus ? Qt.rgba(Theme.hotspotFg.r, Theme.hotspotFg.g, Theme.hotspotFg.b, 0.6)
-                                                                 : Qt.rgba(1, 1, 1, 0.06)
+                            border.color: hsPwField.activeFocus ? Qt.rgba(Theme.panel.hotspotFg.r, Theme.panel.hotspotFg.g, Theme.panel.hotspotFg.b, 0.6)
+                                                                 : Theme.inkP(0.06)
                             Text {
                                 anchors.left: parent.left; anchors.leftMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "\u{f033e}"; font.family: Theme.iconFont; font.pixelSize: 14
-                                color: Qt.rgba(1, 1, 1, 0.45)
+                                color: Theme.inkP(0.45)
                             }
                             TextField {
                                 id: hsPwField
@@ -1300,9 +1311,9 @@ PanelWindow {
                                 leftPadding: 40; rightPadding: 40; topPadding: 0; bottomPadding: 0
                                 verticalAlignment: TextInput.AlignVCenter
                                 placeholderText: "Password (8+ characters)"
-                                placeholderTextColor: Qt.rgba(1, 1, 1, 0.4)
+                                placeholderTextColor: Theme.inkP(0.4)
                                 echoMode: cc.hotspotReveal ? TextInput.Normal : TextInput.Password
-                                color: "white"; font.family: Theme.font; font.pixelSize: 13
+                                color: Theme.panel.text; font.family: Theme.font; font.pixelSize: 13
                                 background: Item {}
                                 onAccepted: cc.hotspotApply()
                                 Keys.onEscapePressed: cc.hotspotExpanded = false
@@ -1312,7 +1323,7 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: cc.hotspotReveal ? "\u{f0209}" : "\u{f0208}"
                                 font.family: Theme.iconFont; font.pixelSize: 15
-                                color: cc.hotspotReveal ? Theme.hotspotFg : Qt.rgba(1, 1, 1, 0.5)
+                                color: cc.hotspotReveal ? Theme.panel.hotspotFg : Theme.inkP(0.5)
                                 MouseArea { anchors.fill: parent; anchors.margins: -7; cursorShape: Qt.PointingHandCursor
                                             onClicked: cc.hotspotReveal = !cc.hotspotReveal }
                             }
@@ -1328,14 +1339,14 @@ PanelWindow {
                                 width: 96
                                 anchors.verticalCenter: parent.verticalCenter
                                 font.family: Theme.font; font.pixelSize: 12
-                                color: Qt.rgba(1, 1, 1, 0.7)
+                                color: Theme.inkP(0.7)
                             }
                             Rectangle {
                                 width: parent.width - 96 - 8
                                 height: 32
                                 anchors.verticalCenter: parent.verticalCenter
                                 radius: 10
-                                color: Qt.rgba(1, 1, 1, 0.06)
+                                color: Theme.inkP(0.06)
                                 Row {
                                     anchors.fill: parent
                                     anchors.margins: 3
@@ -1349,15 +1360,15 @@ PanelWindow {
                                             width: (parent.width - 3) / 2
                                             height: parent.height
                                             radius: 8
-                                            color: sel ? Theme.hotspotFg
-                                                   : bandHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                                            color: sel ? Theme.panel.hotspotFg
+                                                   : bandHover.hovered ? Theme.inkP(0.06) : "transparent"
                                             Behavior on color { ColorAnimation { duration: 120 } }
                                             HoverHandler { id: bandHover }
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: bandBtn.modelData.l
                                                 font.family: Theme.font; font.pixelSize: 12; font.bold: bandBtn.sel
-                                                color: bandBtn.sel ? "#06121c" : Qt.rgba(1, 1, 1, 0.75)
+                                                color: bandBtn.sel ? "#06121c" : Theme.inkP(0.75)
                                             }
                                             MouseArea {
                                                 anchors.fill: parent
@@ -1377,7 +1388,7 @@ PanelWindow {
                             text: "Sharing turns Wi-Fi into an access point for other devices. On most laptops the current Wi-Fi connection drops while the hotspot is on. 5 GHz needs an adapter and region that allow it."
                             wrapMode: Text.WordWrap
                             font.family: Theme.font; font.pixelSize: 10
-                            color: Qt.rgba(1, 1, 1, 0.4)
+                            color: Theme.inkP(0.4)
                         }
 
                         // status line + apply/start button
@@ -1395,7 +1406,7 @@ PanelWindow {
                                       : Hotspot.active ? "Broadcasting" : "Ready"
                                 elide: Text.ElideRight
                                 font.family: Theme.font; font.pixelSize: 11
-                                color: Hotspot.lastError.length ? "#e35b5b" : Qt.rgba(1, 1, 1, 0.45)
+                                color: Hotspot.lastError.length ? "#e35b5b" : Theme.inkP(0.45)
                             }
                             Rectangle {
                                 id: hsApplyBtn
@@ -1403,14 +1414,14 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: hsApplyLbl.implicitWidth + 28; height: 32; radius: 11
                                 readonly property bool ready: parent.valid && !Hotspot.busy
-                                color: ready ? Theme.hotspotFg : Qt.rgba(1, 1, 1, 0.12)
+                                color: ready ? Theme.panel.hotspotFg : Theme.inkP(0.12)
                                 Behavior on color { ColorAnimation { duration: 120 } }
                                 Text {
                                     id: hsApplyLbl
                                     anchors.centerIn: parent
                                     text: Hotspot.active ? "Update" : "Start hotspot"
                                     font.family: Theme.font; font.pixelSize: 12; font.bold: true
-                                    color: hsApplyBtn.ready ? "#06121c" : Qt.rgba(1, 1, 1, 0.4)
+                                    color: hsApplyBtn.ready ? "#06121c" : Theme.inkP(0.4)
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -1435,9 +1446,9 @@ PanelWindow {
                         width: parent.width
                         visible: cc.hasBatt
                         radius: 18
-                        color: Qt.rgba(1, 1, 1, 0.04)
+                        color: Theme.inkP(0.04)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.06)
+                        border.color: Theme.inkP(0.06)
                         implicitHeight: battCol.implicitHeight + 28
 
                         Column {
@@ -1456,14 +1467,14 @@ PanelWindow {
                                     Rectangle {
                                         width: 40; height: 40; radius: 13
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: Qt.rgba(Theme.battFg.r, Theme.battFg.g, Theme.battFg.b, 0.16)
-                                        Text { anchors.centerIn: parent; text: cc.battIcon(); font.family: Theme.iconFont; font.pixelSize: 21; color: Theme.battFg }
+                                        color: Theme.alpha(cc.battColor(), 0.16)
+                                        Text { anchors.centerIn: parent; text: cc.battIcon(); font.family: Theme.iconFont; font.pixelSize: 21; color: cc.battColor() }
                                     }
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 2
-                                        Text { text: "Battery"; font.family: Theme.font; font.pixelSize: 14; font.bold: true; color: "white" }
-                                        Text { text: cc.battStatus(); font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.5) }
+                                        Text { text: "Battery"; font.family: Theme.font; font.pixelSize: 14; font.bold: true; color: Theme.panel.text }
+                                        Text { text: cc.battStatus(); font.family: Theme.font; font.pixelSize: 11; color: Theme.inkP(0.5) }
                                     }
                                 }
                                 Text {
@@ -1471,7 +1482,7 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: cc.battPercent + "%"
                                     font.family: Theme.font; font.pixelSize: 25; font.bold: true
-                                    color: Theme.battFg
+                                    color: cc.battColor()
                                 }
                             }
 
@@ -1479,7 +1490,7 @@ PanelWindow {
                                 text: "POWER MODE"
                                 font.family: Theme.font; font.pixelSize: 10; font.bold: true
                                 font.letterSpacing: 1.2
-                                color: Qt.rgba(1, 1, 1, 0.35)
+                                color: Theme.inkP(0.35)
                             }
 
                             Row {
@@ -1499,10 +1510,10 @@ PanelWindow {
                                         width: (parent.width - 20) / 3
                                         height: 64
                                         radius: 15
-                                        color: active ? Qt.rgba(1, 1, 1, 0.10)
-                                               : modeHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+                                        color: active ? Theme.inkP(0.10)
+                                               : modeHover.hovered ? Theme.inkP(0.08) : Theme.inkP(0.04)
                                         border.width: active ? 1.5 : 1
-                                        border.color: active ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.07)
+                                        border.color: active ? Theme.inkP(0.24) : Theme.inkP(0.07)
                                         Behavior on color { ColorAnimation { duration: 130 } }
                                         HoverHandler { id: modeHover }
                                         Column {
@@ -1512,14 +1523,14 @@ PanelWindow {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 text: modeBtn.modelData.g
                                                 font.family: Theme.iconFont; font.pixelSize: 20
-                                                color: modeBtn.active ? modeBtn.accent : Qt.rgba(1, 1, 1, 0.7)
+                                                color: modeBtn.active ? modeBtn.accent : Theme.inkP(0.7)
                                             }
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 text: modeBtn.modelData.l
                                                 font.family: Theme.font; font.pixelSize: 11
                                                 font.bold: modeBtn.active
-                                                color: modeBtn.active ? "white" : Qt.rgba(1, 1, 1, 0.6)
+                                                color: modeBtn.active ? Theme.panel.text : Theme.inkP(0.6)
                                             }
                                         }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: PowerMode.set(modeBtn.modelData.m) }
@@ -1534,9 +1545,9 @@ PanelWindow {
                         id: brightnessSection
                         width: parent.width
                         radius: 18
-                        color: Qt.rgba(1, 1, 1, 0.04)
+                        color: Theme.inkP(0.04)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.06)
+                        border.color: Theme.inkP(0.06)
                         implicitHeight: brightSecCol.implicitHeight + 28
 
                         Column {
@@ -1555,24 +1566,24 @@ PanelWindow {
                                     Text {
                                         text: cc.brightIcon()
                                         font.family: Theme.iconFont; font.pixelSize: 15
-                                        color: Theme.brightFg
+                                        color: Theme.panel.brightFg
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
-                                    Text { text: "Brightness"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white"; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Brightness"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.panel.text; anchors.verticalCenter: parent.verticalCenter }
                                 }
                                 Text {
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: Backlight.percent + "%"
                                     font.family: Theme.font; font.pixelSize: 12
-                                    color: Qt.rgba(1, 1, 1, 0.6)
+                                    color: Theme.inkP(0.6)
                                 }
                             }
                             MacSlider {
                                 width: parent.width
                                 value: Backlight.percent / 100
                                 icon: "\u{f00e0}"
-                                fillColor: Theme.brightFg
+                                fillColor: Theme.panel.brightFg
                                 onMoved: (v) => Backlight.setPercent(v * 100)
                             }
                         }
@@ -1583,9 +1594,9 @@ PanelWindow {
                         id: soundSection
                         width: parent.width
                         radius: 18
-                        color: Qt.rgba(1, 1, 1, 0.04)
+                        color: Theme.inkP(0.04)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.06)
+                        border.color: Theme.inkP(0.06)
                         implicitHeight: soundCol.implicitHeight + 28
 
                         Column {
@@ -1604,7 +1615,7 @@ PanelWindow {
                                     Text {
                                         text: cc.volMuted ? "\u{f075f}" : "\u{f057e}"
                                         font.family: Theme.iconFont; font.pixelSize: 15
-                                        color: cc.volMuted ? Qt.rgba(1, 1, 1, 0.5) : Theme.volFg
+                                        color: cc.volMuted ? Theme.inkP(0.5) : Theme.panel.volFg
                                         anchors.verticalCenter: parent.verticalCenter
                                         MouseArea {
                                             anchors.fill: parent
@@ -1612,21 +1623,21 @@ PanelWindow {
                                             onClicked: if (cc.sink && cc.sink.audio) cc.sink.audio.muted = !cc.sink.audio.muted
                                         }
                                     }
-                                    Text { text: "Sound"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white"; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Sound"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.panel.text; anchors.verticalCenter: parent.verticalCenter }
                                 }
                                 Text {
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: cc.volPercent + "%"
                                     font.family: Theme.font; font.pixelSize: 12
-                                    color: Qt.rgba(1, 1, 1, 0.6)
+                                    color: Theme.inkP(0.6)
                                 }
                             }
                             MacSlider {
                                 width: parent.width
                                 value: cc.volMuted ? 0 : cc.volPercent / 100
                                 icon: "\u{f057e}"
-                                fillColor: Theme.volFg
+                                fillColor: Theme.panel.volFg
                                 onMoved: (v) => {
                                     if (!cc.sink || !cc.sink.audio) return
                                     cc.sink.audio.muted = false
@@ -1638,7 +1649,7 @@ PanelWindow {
                             Rectangle {
                                 visible: cc.outputSinks.length > 1
                                 width: parent.width; height: 1
-                                color: Qt.rgba(1, 1, 1, 0.07)
+                                color: Theme.inkP(0.07)
                             }
                             Column {
                                 visible: cc.outputSinks.length > 1
@@ -1647,7 +1658,7 @@ PanelWindow {
                                 Text {
                                     text: "Output"
                                     font.family: Theme.font; font.pixelSize: 11; font.bold: true
-                                    color: Qt.rgba(1, 1, 1, 0.5)
+                                    color: Theme.inkP(0.5)
                                 }
                                 Repeater {
                                     model: cc.outputSinks
@@ -1658,8 +1669,8 @@ PanelWindow {
                                         width: parent.width
                                         height: 34
                                         radius: 10
-                                        color: isDefault ? Qt.rgba(Theme.volFg.r, Theme.volFg.g, Theme.volFg.b, 0.14)
-                                                         : (outMA.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                                        color: isDefault ? Qt.rgba(Theme.panel.volFg.r, Theme.panel.volFg.g, Theme.panel.volFg.b, 0.14)
+                                                         : (outMA.containsMouse ? Theme.inkP(0.05) : "transparent")
                                         Behavior on color { ColorAnimation { duration: 120 } }
                                         Row {
                                             anchors.left: parent.left; anchors.leftMargin: 10
@@ -1669,14 +1680,14 @@ PanelWindow {
                                             Text {
                                                 text: "\u{f057e}"   // speaker (name text differentiates devices)
                                                 font.family: Theme.iconFont; font.pixelSize: 15
-                                                color: outRow.isDefault ? Theme.volFg : Qt.rgba(1, 1, 1, 0.55)
+                                                color: outRow.isDefault ? Theme.panel.volFg : Theme.inkP(0.55)
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
                                             Text {
                                                 text: cc.outputLabel(outRow.modelData)
                                                 font.family: Theme.font; font.pixelSize: 12
                                                 font.bold: outRow.isDefault
-                                                color: outRow.isDefault ? "white" : Qt.rgba(1, 1, 1, 0.75)
+                                                color: outRow.isDefault ? Theme.panel.text : Theme.inkP(0.75)
                                                 elide: Text.ElideRight
                                                 width: Math.min(implicitWidth, outRow.width - 60)
                                                 anchors.verticalCenter: parent.verticalCenter
@@ -1697,7 +1708,7 @@ PanelWindow {
                             Rectangle {
                                 visible: cc.appProfiles.length > 0
                                 width: parent.width; height: 1
-                                color: Qt.rgba(1, 1, 1, 0.07)
+                                color: Theme.inkP(0.07)
                             }
                             Column {
                                 width: parent.width
@@ -1750,7 +1761,7 @@ PanelWindow {
                                                         anchors.centerIn: parent
                                                         visible: appStreamIcon.status !== Image.Ready
                                                         text: "\u{f075a}"; font.family: Theme.iconFont; font.pixelSize: 15
-                                                        color: Theme.volFg
+                                                        color: Theme.panel.volFg
                                                         opacity: appEntry.amuted ? 0.4 : 1.0
                                                     }
                                                 }
@@ -1760,7 +1771,7 @@ PanelWindow {
                                                     Text {
                                                         text: appEntry.group.name
                                                         font.family: Theme.font; font.pixelSize: 12; font.bold: true
-                                                        color: appEntry.amuted ? Qt.rgba(1, 1, 1, 0.45) : "white"
+                                                        color: appEntry.amuted ? Theme.inkP(0.45) : Theme.panel.text
                                                         elide: Text.ElideRight
                                                         width: Math.min(implicitWidth, appEntry.width - 90)
                                                     }
@@ -1768,7 +1779,7 @@ PanelWindow {
                                                         visible: !!appEntry.group.media
                                                         text: appEntry.group.media || ""
                                                         font.family: Theme.font; font.pixelSize: 10
-                                                        color: Qt.rgba(1, 1, 1, 0.45)
+                                                        color: Theme.inkP(0.45)
                                                         elide: Text.ElideRight
                                                         width: Math.min(implicitWidth, appEntry.width - 90)
                                                     }
@@ -1781,7 +1792,7 @@ PanelWindow {
                                                 text: (appEntry.repNode && appEntry.repNode.audio
                                                        ? Math.round(appEntry.repNode.audio.volume * 100) : 0) + "%"
                                                 font.family: Theme.font; font.pixelSize: 12
-                                                color: Qt.rgba(1, 1, 1, 0.55)
+                                                color: Theme.inkP(0.55)
                                             }
                                         }
                                         MacSlider {
@@ -1790,7 +1801,7 @@ PanelWindow {
                                             value: appEntry.repNode && appEntry.repNode.audio
                                                    ? (appEntry.amuted ? 0 : appEntry.repNode.audio.volume) : 0
                                             icon: "\u{f057e}"
-                                            fillColor: Theme.volFg
+                                            fillColor: Theme.panel.volFg
                                             onMoved: (v) => appEntry.setVol(v)
                                         }
                                     }
@@ -1806,9 +1817,9 @@ PanelWindow {
                         width: parent.width
                         height: 52
                         radius: 18
-                        color: setHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+                        color: setHover.hovered ? Theme.inkP(0.08) : Theme.inkP(0.04)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.06)
+                        border.color: Theme.inkP(0.06)
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         Row {
@@ -1819,12 +1830,12 @@ PanelWindow {
                             Rectangle {
                                 width: 30; height: 30; radius: 9
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                                color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.18)
                                 Text {
                                     anchors.centerIn: parent
                                     text: "\u{f0493}"
                                     font.family: Theme.iconFont; font.pixelSize: 16
-                                    color: Theme.accent
+                                    color: Theme.panel.accent
                                 }
                             }
                             Column {
@@ -1833,12 +1844,12 @@ PanelWindow {
                                 Text {
                                     text: "Settings"
                                     font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                    color: "white"
+                                    color: Theme.panel.text
                                 }
                                 Text {
                                     text: "Customise the bar's look"
                                     font.family: Theme.font; font.pixelSize: 11
-                                    color: Qt.rgba(1, 1, 1, 0.45)
+                                    color: Theme.inkP(0.45)
                                 }
                             }
                         }
@@ -1848,7 +1859,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "\u{f0142}"
                             font.family: Theme.iconFont; font.pixelSize: 18
-                            color: Qt.rgba(1, 1, 1, 0.5)
+                            color: Theme.inkP(0.5)
                         }
                         HoverHandler { id: setHover }
                         MouseArea {

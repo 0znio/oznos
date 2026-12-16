@@ -1,0 +1,28 @@
+# Runs `make check` on every push and pull request.
+#
+# Arch is the only distro the installer targets, so the job runs in an Arch
+# container rather than on ubuntu-latest — Hyprland and Quickshell are not
+# packaged anywhere else, and without them the two checks that matter most
+# (does the session config parse, does the shell load) would silently skip.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install checkers
+        run: |
+          pacman -Syu --noconfirm --needed \
+            git make python shellcheck hyprland quickshell
+
+      - name: make check
+        run: make check

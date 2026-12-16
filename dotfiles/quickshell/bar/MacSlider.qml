@@ -13,7 +13,7 @@ Item {
 
     property real value: 0           // 0..1
     property string icon: ""
-    property color fillColor: "white"
+    property color fillColor: Theme.panel.text
     signal moved(real v)
 
     implicitWidth: 240
@@ -23,7 +23,7 @@ Item {
         id: track
         anchors.fill: parent
         radius: height / 2
-        color: Qt.rgba(1, 1, 1, 0.13)
+        color: Theme.inkP(0.13)
         clip: true
 
         Rectangle {

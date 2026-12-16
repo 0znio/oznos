@@ -1,9 +1,11 @@
 singleton Settings Settings.qml
+singleton Themes Themes.qml
 singleton Theme Theme.qml
 singleton Backlight Backlight.qml
 singleton Net Net.qml
 singleton Hotspot Hotspot.qml
 singleton SysStats SysStats.qml
+singleton Notifications Notifications.qml
 singleton PowerMode PowerMode.qml
 singleton AiService AiService.qml
 Pill Pill.qml
@@ -24,3 +26,6 @@ Keybindings Keybindings.qml
 ScreenshotTool ScreenshotTool.qml
 ScreenshotAction ScreenshotAction.qml
 WavyProgress WavyProgress.qml
+StatRow StatRow.qml
+NotificationToasts NotificationToasts.qml
+NotificationCenter NotificationCenter.qml

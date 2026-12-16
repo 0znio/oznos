@@ -29,6 +29,8 @@ It's not a distro. It's my daily driver, packaged so you can have it in about te
 | **Rearrange the bar by dragging** — every module is a pill you drop between zones, with a live preview | **Control Center** — Wi-Fi, Bluetooth, sound, brightness, battery and power modes |
 | ![Dashboard sidebar](assets/sidebar.jpg) | ![Lock screen](assets/lockscreen.jpg) |
 | **Dashboard** — music with an Android-style wavy progress line, calendar, pomodoro, tasks, AI | **Lock screen** — time, date, and the one stat you can't check while locked |
+| ![Themes](assets/themes.jpg) | ![Notifications](assets/notifications.jpg) |
+| **14 themes** — Catppuccin, Gruvbox, Nord, Tokyo Night, Dracula, Everforest, Rosé Pine and more, applied to the whole desktop | **Notifications** — served and drawn by the shell itself, so they match everything else |
 
 <details>
 <summary><b>More screenshots</b> — launcher, cheat-sheet, power menu, wallpaper picker</summary>
@@ -39,6 +41,8 @@ It's not a distro. It's my daily driver, packaged so you can have it in about te
 | **App launcher** (`SUPER + A`) — fuzzy search over real desktop entries | **Cheat-sheet** (`SUPER + H`) — generated from your live keybinds, never a stale list |
 | ![Power menu](assets/powermenu.jpg) | ![Wallpaper picker](assets/wallpaper.jpg) |
 | **Power menu** (`SUPER + Backspace`) | **Wallpaper picker** (`SUPER + Shift + W`) — a carousel over `~/Pictures/wallpapers` |
+| ![System monitor](assets/system-monitor.jpg) | ![Notification centre](assets/notification-centre.jpg) |
+| **System monitor** — hover the clock: CPU, memory and disk as rings, then one meter per GPU | **Notification centre** (`SUPER + Shift + N`) — history, per-app, with Do Not Disturb |
 
 </details>
 
@@ -48,7 +52,23 @@ It's not a distro. It's my daily driver, packaged so you can have it in about te
 
 Everything below is built on **[Quickshell](https://quickshell.outfoxxed.me)** and configured live from the desktop itself — no hunting through config files to change a colour.
 
-**The bar.** Top or bottom edge, three layouts (spread across the screen, a floating centred island, or a vertical sidebar). Every module is a pill you can **drag between zones, reorder, or hide** from a Settings tab — with a little live preview of the bar while you do it. Workspaces, a taskbar that shows real app icons, the system tray, battery, and a clock. Hover the clock and you get a RAM / disk / GPU monitor.
+**The bar.** Top or bottom edge, three layouts (spread across the screen, a floating centred island, or a vertical sidebar). Every module is a pill you can **drag between zones, reorder, or hide** from a Settings tab — with a little live preview of the bar while you do it. Workspaces, a taskbar that shows real app icons, the system tray, battery, and a clock. Hover the clock and you get a system monitor: CPU, memory and disk as rings, then a horizontal meter for **every** GPU — a hybrid laptop shows both, tagged iGPU and dGPU, so you can see which one is actually doing the work.
+
+**Themes.** Fourteen palettes — OznOS Dark and Light, Catppuccin (Mocha, Macchiato, Latte), Dracula, Decay, Tokyo Night, Gruvbox (dark and light), Nord, Everforest, Rosé Pine and a hueless Monochrome. Picking one recolours **the whole desktop**, not just the bar: the shell, the lock screen, your terminal, window borders, and GTK and Qt applications.
+
+That last part is the bit most rices skip. A theme is regenerated out to `hyprlock.conf`, Hyprland's border colours, `kitty/theme.conf`, `gtk-3.0`/`gtk-4.0` and `qt6ct`, so the file manager and your dialogs match the bar instead of looking like a stock Arch install.
+
+You can also run **different themes on different surfaces** — a dark bar with a light Settings window, say. Bar, panels, Settings, lock screen, notifications and the terminal each take an optional override; leave one on *Follow system* and it tracks the global choice.
+
+**Window borders are their own setting**, not a slice of the theme. They sit next to your actual work all day, and wanting Gruvbox everywhere but a hot-pink focus ring is a perfectly reasonable taste that one theme colour can't express — so focused colour, unfocused colour and thickness each have their own control, defaulting to "follow theme".
+
+**Settings has a search box** — type "dpms", "blur", "border" or "api key" and it points you at the page that owns it.
+
+**A Palette tab** gives you every colour by hand. The seventeen semantic slots (surfaces, the text ramp, the accent, seven hues) plus a per-module list, so you can pin the clock without moving the battery — eleven modules share seven hues by default, and pinning a module breaks it out of its hue. Edits apply live and export to kitty, GTK and Qt like everything else.
+
+Adding your own is one entry in `themes.json`: seventeen colour slots, and every module, popup and gauge derives from them. There is no per-module colour list to keep up to date.
+
+**Notifications.** The shell *is* the notification server — it owns `org.freedesktop.Notifications` directly rather than shipping a second daemon. Toasts are drawn by the same code as everything else, so they follow your theme, honour urgency (critical ones stay until you dismiss them), and support actions and inline images. The **Alerts** tab in the dashboard is the history, with Do Not Disturb and a per-notification dismiss. `SUPER + Shift + N` opens it.
 
 **Control Center** (`SUPER + Space`). The quick-settings panel: Wi-Fi and Bluetooth with real device lists, volume and brightness sliders, battery and power-profile modes. One click, everything's there.
 
@@ -92,7 +112,7 @@ The full stack the installer stands up, so you know exactly what you're getting:
 | **Audio** | PipeWire · WirePlumber · pavucontrol |
 | **Network / Bluetooth** | NetworkManager · BlueZ · blueman |
 | **Power** | power-profiles-daemon |
-| **Notifications** | swaync |
+| **Notifications** | served by the Quickshell bar itself — no separate daemon |
 | **Wallpaper daemon** | awww (the swww fork this config drives) |
 | **Screenshots / picker** | grim · slurp · satty · hyprshot · hyprpicker |
 | **Clipboard** | wl-clipboard · cliphist |
@@ -101,6 +121,8 @@ The full stack the installer stands up, so you know exactly what you're getting:
 | **Fonts** | Inter (UI) · JetBrainsMono Nerd (mono + icons) · Symbols Nerd · Noto · Font Awesome |
 | **AI assistant** | Python-stdlib backend (no pip) — Ollama local, or OpenAI / Anthropic keys, keys encrypted at rest (AES-256) |
 | **GPU drivers** | auto-selected per machine — NVIDIA (open) / AMD / Intel, hybrid-aware, with matching microcode |
+| **App theming** | adw-gtk3 + Papirus, recoloured per theme into gtk-3.0 / gtk-4.0 / qt6ct |
+| **Themes** | 14 palettes + a per-slot palette editor, exported to the shell, hyprlock, Hyprland borders, kitty, GTK and Qt |
 
 **Requirements:** a fresh **Arch Linux** install, a normal (non-root) user with `sudo`, and a network connection. An AUR helper (paru/yay) is installed for you if you don't have one. Budget ~2–4 GB for packages and about ten minutes.
 
@@ -149,8 +171,9 @@ It's interactive and it explains itself as it goes, but in short:
 5. **Installs the packages**, figuring out repo-vs-AUR for each one at runtime so it doesn't matter how your mirror splits things. Anything it can't find is reported and skipped — the run never dies on one bad package.
 6. **Asks what you want** — browser, terminal, file manager, editor, plus optional extras like VS Code, Discord, Spotify, OBS, Steam — installs them, and wires them into the keybindings.
 7. **Deploys the configs**, backing up anything already in `~/.config` to a timestamped folder first.
-8. **Turns on services** (NetworkManager, Bluetooth, power-profiles-daemon).
-9. **Sets up zsh** — installs it if missing, drops in a cleaned `.zshrc` and the Headline prompt theme (your old `.zshrc` is backed up), and offers to switch your login shell over from whatever you're on now.
+8. **Exports the theme** to hyprlock, Hyprland's border colours, kitty, GTK 3/4 and Qt, so application windows match the shell from first login instead of falling back to default grey.
+9. **Turns on services** (NetworkManager, Bluetooth, power-profiles-daemon).
+10. **Sets up zsh** — installs it if missing, drops in a cleaned `.zshrc` and the Headline prompt theme (your old `.zshrc` is backed up), and offers to switch your login shell over from whatever you're on now.
 
 ## Keybindings
 
@@ -175,6 +198,8 @@ The essentials — the rest live in the cheat-sheet (`SUPER + H`):
 - **It sets up a base, not a fork of your life.** rofi, Waybar, and file-manager configs are deliberately left out — they're either replaced by the Quickshell pieces or a personal choice the installer asks about. Your notes, tasks, and pomodoro state aren't shipped; they start fresh.
 - **Read the dry-run** if you're nervous. It touches your bootloader config (NVIDIA only) and your `~/.config`. It backs things up, but you should know what's happening.
 - **It needs Hyprland 0.55 or newer.** The config is Lua; hyprlang was dropped upstream after 0.57, so there's no going back to `.conf` here. If you're pinned to an older Hyprland, this isn't for you yet.
+- **The shell owns notifications, so don't run a second daemon.** Only one process can hold `org.freedesktop.Notifications`. The installer doesn't install dunst or swaync; if you already have one running it will win the race and you'll get its popups instead of the themed ones.
+- **GTK/Qt theming recolours `adw-gtk3`, it doesn't replace your theme engine.** `theme-export.py` writes `gtk.css`, `settings.ini` and `qt6ct.conf`. If you hand-maintain those files, it will overwrite them — every generated file says so in its first line.
 - **`hyprctl dispatch` syntax changed with Lua.** If you script against Hyprland yourself, `hyprctl dispatch workspace 3` is now `hyprctl dispatch 'hl.dsp.focus({workspace = 3})'`, and `hyprctl keyword` is gone in favour of `hyprctl eval`. Worth knowing before you wonder why an old script went quiet.
 
 ## Under the hood
@@ -185,15 +210,26 @@ The essentials — the rest live in the cheat-sheet (`SUPER + H`):
 ├── install.sh          # the installer
 ├── dependencies.txt    # the package manifest it reads
 ├── lib/                # hardware detection + prompts
+├── Makefile            # `make check` — see below
+├── scripts/            # repo tooling (theme catalogue validator)
 ├── wallpapers/         # the bundled wallpaper set → ~/Pictures/wallpapers
 └── dotfiles/           # what lands in ~/.config
     ├── hypr/           #   Hyprland (*.lua), hyprlock, hypridle, scripts
+    │                   #   scripts/theme-export.py pushes themes to GTK/Qt/kitty
     ├── quickshell/     #   the bar, dashboard, settings, wallpaper picker
     ├── kitty/          #   terminal
     └── zsh/            #   cleaned .zshrc + the Headline prompt theme
 ```
 
-The bar and everything around it is QML under `dotfiles/quickshell/bar/`. If you want to poke at it, it hot-reloads on save.
+The bar and everything around it is QML under `dotfiles/quickshell/bar/`. If you want to poke at it, it hot-reloads on save — which is convenient right up until a typo replaces your bar with an error toast, so:
+
+```bash
+make check
+```
+
+validates the Hyprland config actually parses (`Hyprland --verify-config`), that every QML file loads (`qs -p`), that the shell scripts and Python compile, and that every theme in `themes.json` has all seventeen slots and enough text/background contrast to be readable. It's read-only — safe to run against a live session — and it's what CI runs on every push.
+
+**Adding a theme** is one object in `dotfiles/quickshell/bar/themes.json`. Give it the seventeen slots and it appears in the picker, exports to GTK/Qt/kitty/hyprlock, and recolours every module — the module colours are *derived* from the palette, not listed per theme.
 
 ## Support the project
 

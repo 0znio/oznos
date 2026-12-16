@@ -32,7 +32,6 @@ sddm
 
 # ── Bar / shell (what we built) ──
 quickshell
-swaync
 
 # ── Wayland utilities ──
 grim
@@ -50,6 +49,10 @@ udiskie
 polkit
 jq
 python
+pciutils         # lspci — GPU detection in install.sh, and GPU names in the system monitor
+adw-gtk3         # the GTK3 base theme that theme-export.py recolours per theme
+papirus-icon-theme  # icon set referenced by the generated GTK/Qt settings
+gsettings-desktop-schemas  # so the GTK4/libadwaita dark-light flip can be set
 
 # ── Wallpaper (awww = the swww fork this setup actually uses) ──
 awww

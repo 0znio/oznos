@@ -17,25 +17,50 @@ import Quickshell.Io
 Singleton {
     id: settings
 
-    // ---- Colours ----
-    property alias bg:                 adapter.bg
-    property alias wsActive:           adapter.wsActive
-    property alias wsInactive:         adapter.wsInactive
-    property alias wsActiveFg:         adapter.wsActiveFg
-    property alias wsInactiveFg:       adapter.wsInactiveFg
-    property alias wsHoverBg:          adapter.wsHoverBg
-    property alias clockFg:            adapter.clockFg
-    property alias netFg:              adapter.netFg
-    property alias wifiFg:             adapter.wifiFg
-    property alias hotspotFg:          adapter.hotspotFg
-    property alias volFg:              adapter.volFg
-    property alias brightFg:           adapter.brightFg
-    property alias battFg:             adapter.battFg
-    property alias btFg:               adapter.btFg
-    property alias powerFg:            adapter.powerFg
-    property alias taskFg:             adapter.taskFg
-    property alias logoFg:             adapter.logoFg
-    property alias accent:             adapter.accent
+    // ---- Themes ----
+    // `theme` is the system-wide palette. The five per-surface keys override it
+    // for one surface each; "" (the default) means "follow the system theme",
+    // so the common case stays a single setting.
+    property alias theme:              adapter.theme
+    property alias themeBar:           adapter.themeBar
+    property alias themePanel:         adapter.themePanel   // control centre, sidebar, launchers
+    property alias themeSettings:      adapter.themeSettings
+    property alias themeLock:          adapter.themeLock
+    property alias themeNotif:         adapter.themeNotif
+    property alias themeTerminal:      adapter.themeTerminal   // kitty
+    // Per-slot manual overrides on top of the active theme, as {slot: "#rrggbb"}.
+    // Supersedes the old single `accentOverride`: accent was never special, it
+    // was just the one slot anyone bothered to expose. Picking a theme clears
+    // these, so a theme is always a clean starting point rather than something
+    // half-buried under old edits.
+    property alias paletteOverrides:   adapter.paletteOverrides
+
+    // Writing a nested key in place does not re-evaluate bindings — JsonAdapter
+    // only notices when the object identity changes — so every edit rebuilds it.
+    function setPaletteSlot(slot, hex) {
+        var o = {}
+        var cur = adapter.paletteOverrides || ({})
+        for (var k in cur) o[k] = cur[k]
+        if (hex && hex.length) o[slot] = hex
+        else delete o[slot]
+        adapter.paletteOverrides = o
+        save()
+    }
+    function clearPalette() { adapter.paletteOverrides = ({}); save() }
+    function paletteSlot(slot) {
+        var o = adapter.paletteOverrides || ({})
+        return o[slot] || ""
+    }
+
+    // ---- Window borders ----
+    // Deliberately their own setting rather than a slice of the theme. Borders
+    // are the one piece of "theme" colour that sits on your wallpaper all day
+    // next to your actual work, and plenty of people want a palette for the
+    // shell and something else entirely framing their windows. "" = derive from
+    // the active theme (accent for focused, overlay for unfocused).
+    property alias borderActive:       adapter.borderActive
+    property alias borderInactive:     adapter.borderInactive
+    property alias borderSize:         adapter.borderSize
 
     // ---- Typography ----
     property alias fontFamily:         adapter.fontFamily
@@ -128,14 +153,11 @@ Singleton {
 
     // Default values, used to populate the "Reset" action and first-run file.
     readonly property var defaults: ({
-        "bg": "#1c1c1c",
-        "wsActive": "#f02132", "wsInactive": "#3f3c3c", "wsActiveFg": "#04272f",
-        "wsInactiveFg": "#d4d4d4", "wsHoverBg": "#dbdbdb",
-        "clockFg": "#39da7c", "netFg": "#b76ff1", "wifiFg": "#21d4c4",
-        "hotspotFg": "#4db8ff",
-        "volFg": "#e6c547", "brightFg": "#e35b5b", "battFg": "#3cd878",
-        "btFg": "#4d9fff", "powerFg": "#e35b5b", "taskFg": "#74b3ed",
-        "logoFg": "#ffffff", "accent": "#4db8ff",
+        "theme": "dark",
+        "themeBar": "", "themePanel": "", "themeSettings": "",
+        "themeLock": "", "themeNotif": "", "themeTerminal": "",
+        "paletteOverrides": ({}),
+        "borderActive": "", "borderInactive": "", "borderSize": 3,
         "fontFamily": "SF Pro Text", "fontSize": 16,
         "wsActiveFontSize": 16, "wsInactiveFontSize": 16,
         "clock24h": true,
@@ -187,25 +209,19 @@ Singleton {
 
         JsonAdapter {
             id: adapter
-            // Colours (hex strings; coerced to `color` by Theme)
-            property string bg:           "#1c1c1c"
-            property string wsActive:     "#f02132"
-            property string wsInactive:   "#3f3c3c"
-            property string wsActiveFg:   "#04272f"
-            property string wsInactiveFg: "#d4d4d4"
-            property string wsHoverBg:    "#dbdbdb"
-            property string clockFg:      "#39da7c"
-            property string netFg:        "#b76ff1"
-            property string wifiFg:       "#21d4c4"
-            property string hotspotFg:    "#4db8ff"
-            property string volFg:        "#e6c547"
-            property string brightFg:     "#e35b5b"
-            property string battFg:       "#3cd878"
-            property string btFg:         "#4d9fff"
-            property string powerFg:      "#e35b5b"
-            property string taskFg:       "#74b3ed"
-            property string logoFg:       "#ffffff"
-            property string accent:       "#4db8ff"
+            // Themes ("" on a surface key = follow `theme`)
+            property string theme:          "dark"
+            property string themeBar:       ""
+            property string themePanel:     ""
+            property string themeSettings:  ""
+            property string themeLock:      ""
+            property string themeNotif:     ""
+            property string themeTerminal:  ""
+            property var    paletteOverrides: ({})
+            // Window borders ("" = follow the theme)
+            property string borderActive:   ""
+            property string borderInactive: ""
+            property int    borderSize:     3
             // Typography
             property string fontFamily:        "SF Pro Text"
             property int    fontSize:          16

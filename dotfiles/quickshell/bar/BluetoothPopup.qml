@@ -49,13 +49,13 @@ BarPopup {
                 spacing: 9
                 Rectangle {
                     width: 28; height: 28; radius: 9
-                    color: Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.16)
+                    color: Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.16)
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
                         anchors.centerIn: parent
                         text: "\u{f00af}"
                         font.family: Theme.iconFont; font.pixelSize: 15
-                        color: Theme.btFg
+                        color: Theme.panel.btFg
                     }
                 }
                 Column {
@@ -63,14 +63,14 @@ BarPopup {
                     Text {
                         text: "Bluetooth"
                         font.family: Theme.font; font.pixelSize: 15; font.bold: true
-                        color: "white"
+                        color: Theme.panel.text
                     }
                     Text {
                         text: !btPop.on ? "Off"
                               : (btPop.adapter && btPop.adapter.discovering) ? "Scanning…"
                               : "On"
                         font.family: Theme.font; font.pixelSize: 10
-                        color: Qt.rgba(1, 1, 1, 0.45)
+                        color: Theme.inkP(0.45)
                     }
                 }
             }
@@ -79,10 +79,10 @@ BarPopup {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
                 width: 44; height: 25; radius: 13
-                color: btPop.on ? Theme.btFg : Qt.rgba(1, 1, 1, 0.18)
+                color: btPop.on ? Theme.panel.btFg : Theme.inkP(0.18)
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Rectangle {
-                    width: 19; height: 19; radius: 10; color: "white"
+                    width: 19; height: 19; radius: 10; color: Theme.panel.text
                     anchors.verticalCenter: parent.verticalCenter
                     x: btPop.on ? parent.width - width - 3 : 3
                     Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -101,7 +101,7 @@ BarPopup {
             text: "DEVICES"
             font.family: Theme.font; font.pixelSize: 10; font.bold: true
             font.letterSpacing: 1.2
-            color: Qt.rgba(1, 1, 1, 0.35)
+            color: Theme.inkP(0.35)
         }
 
         // ---------- list ----------
@@ -121,7 +121,7 @@ BarPopup {
                 width: list.width - btpScroll.gutter
                 height: 50
                 radius: 11
-                color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                color: rowHover.hovered ? Theme.inkP(0.08) : "transparent"
                 HoverHandler { id: rowHover }
 
                 // whole-row click (declared first so the action buttons sit on top)
@@ -157,7 +157,7 @@ BarPopup {
                             visible: di.status !== Image.Ready
                             text: "\u{f00af}"
                             font.family: Theme.iconFont; font.pixelSize: 16
-                            color: Qt.rgba(1, 1, 1, 0.8)
+                            color: Theme.inkP(0.8)
                         }
                     }
                     Column {
@@ -166,7 +166,7 @@ BarPopup {
                         Text {
                             text: dev.deviceName || dev.name || dev.address
                             font.family: Theme.font; font.pixelSize: 13
-                            color: dev.connected ? "white" : Qt.rgba(1, 1, 1, 0.92)
+                            color: dev.connected ? Theme.panel.text : Theme.inkP(0.92)
                             elide: Text.ElideRight
                             width: list.width - 150
                         }
@@ -177,7 +177,7 @@ BarPopup {
                                   : dev.state === BluetoothDeviceState.Connecting ? "Connecting…"
                                   : dev.paired ? "Paired" : "Tap to connect"
                             font.family: Theme.font; font.pixelSize: 10
-                            color: dev.connected ? Theme.btFg : Qt.rgba(1, 1, 1, 0.5)
+                            color: dev.connected ? Theme.panel.btFg : Theme.inkP(0.5)
                         }
                     }
                 }
@@ -205,7 +205,7 @@ BarPopup {
             visible: btPop.on && btPop.devList.length === 0
             text: (btPop.adapter && btPop.adapter.discovering) ? "Searching for devices…" : "No devices found"
             font.family: Theme.font; font.pixelSize: 12
-            color: Qt.rgba(1, 1, 1, 0.45)
+            color: Theme.inkP(0.45)
         }
 
         // ---------- footer ----------
@@ -218,7 +218,7 @@ BarPopup {
                 anchors.verticalCenter: parent.verticalCenter
                 text: btPop.devList.length + (btPop.devList.length === 1 ? " device" : " devices")
                 font.family: Theme.font; font.pixelSize: 11
-                color: Qt.rgba(1, 1, 1, 0.45)
+                color: Theme.inkP(0.45)
             }
             Rectangle {
                 anchors.right: parent.right
@@ -226,7 +226,7 @@ BarPopup {
                 height: 26
                 width: scanRow.implicitWidth + 18
                 radius: 13
-                color: scanHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                color: scanHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.05)
                 HoverHandler { id: scanHover }
                 Row {
                     id: scanRow
@@ -235,7 +235,7 @@ BarPopup {
                     Text {
                         text: "\u{f0210}"   // 󰈐 radar/scan
                         font.family: Theme.iconFont; font.pixelSize: 12
-                        color: Qt.rgba(1, 1, 1, 0.8)
+                        color: Theme.inkP(0.8)
                         anchors.verticalCenter: parent.verticalCenter
                         RotationAnimation on rotation {
                             running: btPop.adapter ? btPop.adapter.discovering : false
@@ -245,7 +245,7 @@ BarPopup {
                     Text {
                         text: "Scan"
                         font.family: Theme.font; font.pixelSize: 11
-                        color: Qt.rgba(1, 1, 1, 0.8)
+                        color: Theme.inkP(0.8)
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

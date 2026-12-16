@@ -18,7 +18,7 @@ PanelWindow {
     id: w
 
     property bool open: false
-    readonly property color accent: Theme.netFg
+    readonly property color accent: Theme.panel.netFg
 
     property var allBinds: []
     property string query: ""
@@ -155,11 +155,11 @@ PanelWindow {
             height: Math.min(Math.round(parent.height * 0.82), 820)
             radius: 26
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.popupBg }
-                GradientStop { position: 1.0; color: Theme.popupBg2 }
+                GradientStop { position: 0.0; color: Theme.panel.popupBg }
+                GradientStop { position: 1.0; color: Theme.panel.popupBg2 }
             }
             border.width: 1
-            border.color: Theme.popupBorder
+            border.color: Theme.panel.popupBorder
 
             MouseArea { anchors.fill: parent }
 
@@ -169,7 +169,7 @@ PanelWindow {
                 height: 96
                 radius: parent.radius
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                    GradientStop { position: 0.0; color: Theme.inkP(0.05) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -199,14 +199,14 @@ PanelWindow {
                             Text {
                                 text: "Keybindings"
                                 font.family: Theme.font; font.pixelSize: 20; font.bold: true
-                                color: "white"
+                                color: Theme.panel.text
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
                         Text {
                             text: w.allBinds.length + " shortcuts · Hyprland"
                             font.family: Theme.font; font.pixelSize: 12
-                            color: Qt.rgba(1, 1, 1, 0.4)
+                            color: Theme.inkP(0.4)
                         }
                     }
 
@@ -216,10 +216,10 @@ PanelWindow {
                         height: 46
                         radius: 13
                         anchors.verticalCenter: parent.verticalCenter
-                        color: Qt.rgba(1, 1, 1, 0.05)
+                        color: Theme.inkP(0.05)
                         border.width: 1
                         border.color: field.activeFocus ? Qt.rgba(w.accent.r, w.accent.g, w.accent.b, 0.55)
-                                                         : Qt.rgba(1, 1, 1, 0.08)
+                                                         : Theme.inkP(0.08)
                         Behavior on border.color { ColorAnimation { duration: 130 } }
 
                         Text {
@@ -228,7 +228,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "\u{f0349}"
                             font.family: Theme.iconFont; font.pixelSize: 18
-                            color: field.activeFocus ? w.accent : Qt.rgba(1, 1, 1, 0.45)
+                            color: field.activeFocus ? w.accent : Theme.inkP(0.45)
                             Behavior on color { ColorAnimation { duration: 130 } }
                         }
                         TextField {
@@ -239,8 +239,8 @@ PanelWindow {
                             text: w.query
                             onTextChanged: w.query = text
                             placeholderText: "Search…"
-                            placeholderTextColor: Qt.rgba(1, 1, 1, 0.35)
-                            color: "white"
+                            placeholderTextColor: Theme.inkP(0.35)
+                            color: Theme.panel.text
                             font.family: Theme.font; font.pixelSize: 15
                             selectionColor: Qt.rgba(w.accent.r, w.accent.g, w.accent.b, 0.4)
                             selectByMouse: true
@@ -289,7 +289,7 @@ PanelWindow {
                                         width: listCol.width
                                         height: 40
                                         radius: 11
-                                        color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0.022)
+                                        color: rowHover.hovered ? Theme.inkP(0.05) : Theme.inkP(0.022)
                                         Behavior on color { ColorAnimation { duration: 110 } }
 
                                         HoverHandler { id: rowHover }
@@ -311,17 +311,17 @@ PanelWindow {
                                                     width: Math.max(28, capText.implicitWidth + 16)
                                                     radius: 7
                                                     gradient: Gradient {
-                                                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.12) }
-                                                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                                                        GradientStop { position: 0.0; color: Theme.inkP(0.12) }
+                                                        GradientStop { position: 1.0; color: Theme.inkP(0.05) }
                                                     }
                                                     border.width: 1
-                                                    border.color: Qt.rgba(1, 1, 1, 0.14)
+                                                    border.color: Theme.inkP(0.14)
                                                     Text {
                                                         id: capText
                                                         anchors.centerIn: parent
                                                         text: cap.label
                                                         font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                                        color: Qt.rgba(1, 1, 1, 0.9)
+                                                        color: Theme.inkP(0.9)
                                                     }
                                                 }
                                             }
@@ -357,7 +357,7 @@ PanelWindow {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: bindRow.modelData.action
                                             font.family: Theme.font; font.pixelSize: 14
-                                            color: Qt.rgba(1, 1, 1, 0.82)
+                                            color: Theme.inkP(0.82)
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -369,7 +369,7 @@ PanelWindow {
                         Text {
                             visible: w.groups.length === 0
                             text: "No bindings match “" + w.query + "”"
-                            color: Qt.rgba(1, 1, 1, 0.4)
+                            color: Theme.inkP(0.4)
                             font.family: Theme.font; font.pixelSize: 15
                             topPadding: 30
                         }
@@ -384,7 +384,7 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: "type to filter   ·   esc close"
-                        color: Qt.rgba(1, 1, 1, 0.4)
+                        color: Theme.inkP(0.4)
                         font.family: Theme.font; font.pixelSize: 12
                     }
                 }

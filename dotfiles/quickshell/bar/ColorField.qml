@@ -41,7 +41,7 @@ Item {
         text: cf.label
         elide: Text.ElideRight
         font.family: Theme.font; font.pixelSize: 13
-        color: Qt.rgba(1, 1, 1, 0.82)
+        color: Theme.inkS(0.82)
     }
 
     // swatch + hex field
@@ -55,22 +55,22 @@ Item {
         Rectangle {
             width: 26; height: 26; radius: 7
             color: cf.value
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.2)
+            border.width: 1; border.color: Theme.inkS(0.2)
             anchors.verticalCenter: parent.verticalCenter
         }
         Rectangle {
             width: 96; height: 28; radius: 8
             anchors.verticalCenter: parent.verticalCenter
-            color: Qt.rgba(1, 1, 1, 0.06)
+            color: Theme.inkS(0.06)
             border.width: 1
-            border.color: hexField.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+            border.color: hexField.activeFocus ? Theme.set.accent : Theme.inkS(0.1)
             TextField {
                 id: hexField
                 anchors.fill: parent
                 anchors.leftMargin: 8
                 verticalAlignment: TextInput.AlignVCenter
                 text: cf.value
-                color: cf.normalize(text) ? "white" : "#ff6b6b"
+                color: cf.normalize(text) ? Theme.set.text : "#ff6b6b"
                 font.family: Theme.font; font.pixelSize: 12
                 background: null
                 selectByMouse: true
@@ -97,7 +97,7 @@ Item {
                 color: modelData
                 border.width: cf.value.toLowerCase() === modelData.toLowerCase() ? 2 : 1
                 border.color: cf.value.toLowerCase() === modelData.toLowerCase()
-                              ? "white" : Qt.rgba(1, 1, 1, 0.18)
+                              ? Theme.set.text : Theme.inkS(0.18)
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor

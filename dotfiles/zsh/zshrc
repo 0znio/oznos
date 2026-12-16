@@ -7,6 +7,13 @@
 ## Theme
 source ~/.zsh/themes/headline.zsh-theme
 
+## Prompt colours, generated from the active OznOS theme by
+## ~/.config/hypr/scripts/theme-export.py and rewritten on every theme change.
+## Sourced AFTER the theme so it overrides Headline's stock styles — in
+## particular the joints, which upstream paints in ANSI "bright black" and which
+## therefore vanished into any dark terminal background.
+[ -r ~/.config/zsh/oznos-theme.zsh ] && source ~/.config/zsh/oznos-theme.zsh
+
 ## Terminal colors
 autoload -U colors && colors
 export LS_COLORS='di=34:ln=36:so=35:pi=33:ex=32:bd=33;01:cd=33;01'

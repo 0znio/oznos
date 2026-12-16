@@ -120,6 +120,63 @@ Scope {
     // open windows). NB: reading a Loader item's built-in `visible` is unreliable —
     // it latches false while the Loader itself is still hidden — so modules that need
     // to collapse expose an explicit `shown` bool instead.
+    // ---- which workspaces the bar shows ----
+    //
+    // `workspaceCount` is the number of pills you always want present, so the
+    // bar keeps a stable width. It was also the ONLY thing shown, which meant a
+    // window on workspace 6 — or you standing on workspace 6 — was invisible:
+    // the bar said nothing and offered no way back.
+    //
+    // The list is therefore the fixed 1..N, plus any higher workspace that is
+    // occupied or focused. Driven from `hyprctl workspaces -j` rather than
+    // Quickshell's workspace model, which reports placeholder ids (`id=-1`) for
+    // workspaces it has only seen by name and carries no window counts.
+    property var extraWs: []
+    readonly property var wsList: {
+        var ids = []
+        for (var i = 1; i <= Theme.workspaceCount; i++) ids.push(i)
+        for (var j = 0; j < extraWs.length; j++)
+            if (ids.indexOf(extraWs[j]) === -1) ids.push(extraWs[j])
+        ids.sort(function (a, b) { return a - b })
+        return ids
+    }
+
+    Process {
+        id: wsProbe
+        command: ["hyprctl", "workspaces", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var list = []
+                try { list = JSON.parse(this.text) } catch (e) { return }
+                var out = []
+                for (var i = 0; i < list.length; i++) {
+                    var w = list[i]
+                    // Negative ids are special workspaces (scratchpads); they are
+                    // not part of the numbered strip.
+                    if (!w || w.id <= Theme.workspaceCount) continue
+                    if (w.windows > 0) out.push(w.id)
+                }
+                var f = Hyprland.focusedWorkspace
+                // You can be standing on an empty high workspace — show it, or
+                // the bar highlights nothing at all.
+                if (f && f.id > Theme.workspaceCount && out.indexOf(f.id) === -1)
+                    out.push(f.id)
+                out.sort(function (a, b) { return a - b })
+                if (JSON.stringify(out) !== JSON.stringify(root.extraWs))
+                    root.extraWs = out
+            }
+        }
+    }
+    Timer {
+        interval: 1500; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: wsProbe.running = true
+    }
+    // Switching workspaces should update the strip immediately, not on the next tick.
+    Connections {
+        target: Hyprland
+        function onFocusedWorkspaceChanged() { wsProbe.running = true }
+    }
+
     function shown(it) { return !!it && (it.shown === undefined ? true : it.shown) }
 
     function moduleComponent(key) {
@@ -153,11 +210,11 @@ Scope {
     component VBtn: Rectangle {
         property string glyph: ""
         property int pixel: 18
-        property color fg: "white"
+        property color fg: Theme.bar.text
         signal trigger()
         width: 42; height: 42; radius: 13
         anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-        color: vbHover.hovered ? Qt.rgba(1, 1, 1, 0.10) : Theme.bg
+        color: vbHover.hovered ? Theme.inkB(0.10) : Theme.bar.bg
         Behavior on color { ColorAnimation { duration: 120 } }
         Text {
             anchors.centerIn: parent
@@ -173,24 +230,24 @@ Scope {
     Component {
         id: logoComp
         Pill {
-            hpad: 14; interactive: true
+            hpad: 14; minWidth: Theme.iconPillWidth; interactive: true
             onClicked: appLauncher.open = !appLauncher.open
             Text {
                 text: "\u{f08c7}"
                 font.family: Theme.iconFont; font.pixelSize: 22
-                color: Theme.logoFg
+                color: Theme.bar.logoFg
             }
         }
     }
     Component {
         id: dashComp
         Pill {
-            hpad: 14; interactive: true
+            hpad: 14; minWidth: Theme.iconPillWidth; interactive: true
             onClicked: sidebar.open = !sidebar.open
             Text {
                 text: "\u{f0574}"
                 font.family: Theme.iconFont; font.pixelSize: 19
-                color: sidebar.open ? Theme.clockFg : Qt.rgba(1, 1, 1, 0.85)
+                color: sidebar.open ? Theme.bar.clockFg : Theme.inkB(0.85)
                 Behavior on color { ColorAnimation { duration: 130 } }
             }
         }
@@ -200,24 +257,24 @@ Scope {
         Pill {
             hpad: 5; spacing: 5
             Repeater {
-                model: Theme.workspaceCount
+                model: root.wsList
                 Rectangle {
                     id: wsBtn
-                    required property int index
-                    readonly property int wsId: index + 1
+                    required property var modelData
+                    readonly property int wsId: modelData
                     readonly property bool active:
                         Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === wsId
                     width: Theme.wsWidth; height: Theme.wsSize; radius: Theme.wsRadius
-                    color: active ? Theme.wsActive
-                           : wsHover.hovered ? Theme.wsHoverBg : Theme.wsInactive
+                    color: active ? Theme.bar.wsActive
+                           : wsHover.hovered ? Theme.bar.wsHoverBg : Theme.bar.wsInactive
                     Behavior on color { ColorAnimation { duration: 130 } }
                     Text {
                         anchors.centerIn: parent
                         text: wsBtn.wsId
                         font.family: Theme.font; font.bold: true
                         font.pixelSize: wsBtn.active ? Theme.wsActiveFontSize : Theme.wsInactiveFontSize
-                        color: wsBtn.active ? Theme.wsActiveFg
-                               : wsHover.hovered ? Theme.hoverFg : Theme.wsInactiveFg
+                        color: wsBtn.active ? Theme.bar.wsActiveFg
+                               : wsHover.hovered ? Theme.bar.hoverFg : Theme.bar.wsInactiveFg
                     }
                     HoverHandler { id: wsHover }
                     MouseArea {
@@ -246,13 +303,13 @@ Scope {
             Text {
                 text: "\u{f0954}"
                 font.family: Theme.iconFont; font.pixelSize: 17
-                color: Theme.clockFg
+                color: Theme.bar.clockFg
             }
             Text {
                 text: Theme.clock24h ? Qt.formatDateTime(sysClock.date, "ddd, dd MMM - HH:mm")
                                      : Qt.formatDateTime(sysClock.date, "ddd, dd MMM - h:mm AP")
                 font.family: Theme.font; font.pixelSize: Theme.fontSize; font.bold: true
-                color: Theme.clockFg
+                color: Theme.bar.clockFg
             }
         }
     }
@@ -298,7 +355,7 @@ Scope {
                         visible: appIcon.status !== Image.Ready
                         text: "\u{f0413}"
                         font.family: Theme.iconFont; font.pixelSize: 18
-                        color: Theme.taskFg
+                        color: Theme.bar.taskFg
                         opacity: modelData.activated ? 1.0 : 0.65
                     }
                     MouseArea {
@@ -346,19 +403,19 @@ Scope {
                 visible: trayRep.count > 0 && root.batt && root.batt.isLaptopBattery
                 width: 1; height: 20
                 radius: 1
-                color: Qt.rgba(1, 1, 1, 0.12)
+                color: Theme.inkB(0.12)
             }
             Text {
                 visible: root.batt && root.batt.isLaptopBattery
                 text: root.battIcon()
                 font.family: Theme.iconFont; font.pixelSize: 18
-                color: Theme.battFg
+                color: Theme.bar.battFg
             }
             Text {
                 visible: root.batt && root.batt.isLaptopBattery
                 text: root.battPercent + "%"
                 font.family: Theme.font; font.pixelSize: Theme.fontSize; font.bold: true
-                color: Theme.battFg
+                color: Theme.bar.battFg
             }
         }
     }
@@ -366,13 +423,13 @@ Scope {
         id: gearComp
         Pill {
             id: gearPillRoot
-            hpad: 14; interactive: true
+            hpad: 14; minWidth: Theme.iconPillWidth; interactive: true
             onClicked: controlCenter.open = !controlCenter.open
             Component.onCompleted: root.gearAnchor = gearPillRoot
             Text {
                 text: "\u{f0493}"   // 󰒓 cog
                 font.family: Theme.iconFont; font.pixelSize: 19
-                color: controlCenter.open ? Theme.accent : Qt.rgba(1, 1, 1, 0.85)
+                color: controlCenter.open ? Theme.bar.accent : Theme.inkB(0.85)
                 Behavior on color { ColorAnimation { duration: 130 } }
             }
         }
@@ -380,12 +437,12 @@ Scope {
     Component {
         id: powerComp
         Pill {
-            hpad: 14; interactive: true
+            hpad: 14; minWidth: Theme.iconPillWidth; interactive: true
             onClicked: powerMenu.open = !powerMenu.open
             Text {
                 text: "\u{f0425}"
                 font.family: Theme.iconFont; font.pixelSize: 18
-                color: Theme.powerFg
+                color: Theme.bar.powerFg
             }
         }
     }
@@ -393,43 +450,43 @@ Scope {
     // ---------------- vertical module components (side bar) ----------------
     Component {
         id: vLogoComp
-        VBtn { glyph: "\u{f08c7}"; pixel: 21; fg: Theme.logoFg
+        VBtn { glyph: "\u{f08c7}"; pixel: 21; fg: Theme.bar.logoFg
                onTrigger: appLauncher.open = !appLauncher.open }
     }
     Component {
         id: vDashComp
         VBtn { glyph: "\u{f0574}"; pixel: 19
-               fg: sidebar.open ? Theme.clockFg : Qt.rgba(1, 1, 1, 0.85)
+               fg: sidebar.open ? Theme.bar.clockFg : Theme.inkB(0.85)
                onTrigger: sidebar.open = !sidebar.open }
     }
     Component {
         id: vWsComp
         Rectangle {   // workspaces capsule
             width: 44; height: wsCol.implicitHeight + 10; radius: 16
-            color: Theme.bg
+            color: Theme.bar.bg
             Column {
                 id: wsCol
                 anchors.centerIn: parent
                 spacing: 5
                 Repeater {
-                    model: Theme.workspaceCount
+                    model: root.wsList
                     Rectangle {
                         id: vws
-                        required property int index
-                        readonly property int wsId: index + 1
+                        required property var modelData
+                        readonly property int wsId: modelData
                         readonly property bool active:
                             Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === wsId
                         width: 34; height: 30; radius: 10
-                        color: active ? Theme.wsActive
-                               : vwsHover.hovered ? Theme.wsHoverBg : Theme.wsInactive
+                        color: active ? Theme.bar.wsActive
+                               : vwsHover.hovered ? Theme.bar.wsHoverBg : Theme.bar.wsInactive
                         Behavior on color { ColorAnimation { duration: 130 } }
                         Text {
                             anchors.centerIn: parent
                             text: vws.wsId
                             font.family: Theme.font; font.bold: true
                             font.pixelSize: vws.active ? Theme.wsActiveFontSize : Theme.wsInactiveFontSize
-                            color: vws.active ? Theme.wsActiveFg
-                                   : vwsHover.hovered ? Theme.hoverFg : Theme.wsInactiveFg
+                            color: vws.active ? Theme.bar.wsActiveFg
+                                   : vwsHover.hovered ? Theme.bar.hoverFg : Theme.bar.wsInactiveFg
                         }
                         HoverHandler { id: vwsHover }
                         MouseArea {
@@ -485,7 +542,7 @@ Scope {
                         visible: vtaskIcon.status !== Image.Ready
                         text: "\u{f0413}"
                         font.family: Theme.iconFont; font.pixelSize: 16
-                        color: Theme.taskFg
+                        color: Theme.bar.taskFg
                         opacity: modelData.activated ? 1.0 : 0.6
                     }
                     MouseArea {
@@ -499,7 +556,7 @@ Scope {
             }
             Rectangle {   // hairline under the open-windows list
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 22; height: 1; color: Qt.rgba(1, 1, 1, 0.12)
+                width: 22; height: 1; color: Theme.inkB(0.12)
             }
         }
     }
@@ -539,12 +596,12 @@ Scope {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.battIcon()
-                    font.family: Theme.iconFont; font.pixelSize: 17; color: Theme.battFg
+                    font.family: Theme.iconFont; font.pixelSize: 17; color: Theme.bar.battFg
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.battPercent + "%"
-                    font.family: Theme.font; font.pixelSize: 10; font.bold: true; color: Theme.battFg
+                    font.family: Theme.font; font.pixelSize: 10; font.bold: true; color: Theme.bar.battFg
                 }
             }
         }
@@ -553,7 +610,7 @@ Scope {
         id: vClockComp
         Rectangle {   // clock
             width: 44; height: Theme.clock24h ? 42 : 50; radius: 14
-            color: Theme.bg
+            color: Theme.bar.bg
             Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             Column {
                 anchors.centerIn: parent
@@ -564,13 +621,13 @@ Scope {
                             if (Theme.clock24h) return Qt.formatDateTime(d, "HH")
                             var h = d.getHours() % 12; if (h === 0) h = 12
                             return (h < 10 ? "0" : "") + h }
-                    font.family: Theme.font; font.pixelSize: 16; font.bold: true; color: Theme.clockFg
+                    font.family: Theme.font; font.pixelSize: 16; font.bold: true; color: Theme.bar.clockFg
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(sysClock.date, "mm")
                     font.family: Theme.font; font.pixelSize: 16; font.bold: true
-                    color: Qt.rgba(Theme.clockFg.r, Theme.clockFg.g, Theme.clockFg.b, 0.55)
+                    color: Qt.rgba(Theme.bar.clockFg.r, Theme.bar.clockFg.g, Theme.bar.clockFg.b, 0.55)
                 }
                 Text {   // AM/PM — only in 12-hour mode
                     visible: !Theme.clock24h
@@ -578,7 +635,7 @@ Scope {
                     text: sysClock.date.getHours() < 12 ? "AM" : "PM"
                     font.family: Theme.font; font.pixelSize: 9; font.bold: true
                     topPadding: 2
-                    color: Qt.rgba(Theme.clockFg.r, Theme.clockFg.g, Theme.clockFg.b, 0.75)
+                    color: Qt.rgba(Theme.bar.clockFg.r, Theme.bar.clockFg.g, Theme.bar.clockFg.b, 0.75)
                 }
             }
         }
@@ -586,12 +643,12 @@ Scope {
     Component {
         id: vGearComp
         VBtn { glyph: "\u{f0493}"; pixel: 18
-               fg: controlCenter.open ? Theme.accent : Qt.rgba(1, 1, 1, 0.85)
+               fg: controlCenter.open ? Theme.bar.accent : Theme.inkB(0.85)
                onTrigger: controlCenter.open = !controlCenter.open }
     }
     Component {
         id: vPowerComp
-        VBtn { glyph: "\u{f0425}"; pixel: 17; fg: Theme.powerFg
+        VBtn { glyph: "\u{f0425}"; pixel: 17; fg: Theme.bar.powerFg
                onTrigger: powerMenu.open = !powerMenu.open }
     }
 
@@ -633,7 +690,7 @@ Scope {
             radius: Theme.pillRadius + 6
             color: Qt.rgba(0, 0, 0, 0.28)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.07)
+            border.color: Theme.inkB(0.07)
         }
 
         // ===================== ISLAND =====================
@@ -722,58 +779,145 @@ Scope {
 
         // ===================== POPUPS (hover) =====================
 
-        // ---- Clock → system stats (RAM / disk / GPU) ----
+        // ---- Clock → system monitor ----
+        //
+        // Two deliberately different treatments, matching two different kinds
+        // of data. CPU / memory / disk always exist and are always three, so
+        // they get rings. GPUs are a list of unknown length — a hybrid laptop
+        // has two, and the interesting one is usually the integrated chip
+        // doing the compositing rather than the discrete card idling at 0% —
+        // so they get horizontal meters, which absorb any count.
         BarPopup {
             id: statsPopup
             anchorItem: root.clockAnchor
             requested: root.clockAnchor ? root.clockHovered : false
-            cardW: 384
-            cardH: 218
+            cardW: 400
+            cardH: statsCol.implicitHeight + 36
+
+            // Fixed hues, not Theme accents. Every theme colour derives from the
+            // one user accent, so the whole card used to come out in a single
+            // green with nothing distinguishable from anything else.
+            readonly property var gpuPalette: ["#ff6b5e", "#35d0ce", "#c084fc", "#ffa94d"]
+
+            // Temperature stays quiet until it is worth looking at.
+            function tempColor(t) {
+                if (t >= 85) return "#ff5f56"
+                if (t >= 70) return "#f0b429"
+                return Theme.inkB(0.52)
+            }
+            function tempText(t) { return t < 0 ? "" : Math.round(t) + "\u00b0" }
+
+            function fmtUptime(sec) {
+                if (sec <= 0) return ""
+                var d = Math.floor(sec / 86400)
+                var h = Math.floor((sec % 86400) / 3600)
+                var m = Math.floor((sec % 3600) / 60)
+                if (d > 0) return "up " + d + "d " + h + "h"
+                if (h > 0) return "up " + h + "h " + m + "m"
+                return "up " + m + "m"
+            }
 
             Column {
-                anchors.fill: parent
-                spacing: 16
+                id: statsCol
+                width: parent.width
+                spacing: 14
 
                 Item {
                     width: parent.width
-                    height: 22
+                    height: 20
                     Text {
                         anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
                         text: "System Monitor"
                         font.family: Theme.font; font.pixelSize: 14; font.bold: true
-                        color: "white"
+                        color: Theme.bar.text
+                    }
+                    Text {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: statsPopup.fmtUptime(SysStats.uptime)
+                        font.family: Theme.font; font.pixelSize: 10
+                        color: Theme.inkB(0.38)
                     }
                 }
 
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 10
+                    spacing: 14
+
+                    CircularProgress {
+                        value: SysStats.cpuPct
+                        ringColor: "#5aa7ff"
+                        title: "CPU"
+                        chip: statsPopup.tempText(SysStats.cpuTemp)
+                        chipColor: statsPopup.tempColor(SysStats.cpuTemp)
+                        caption: SysStats.cpuModel !== ""
+                            ? SysStats.cpuModel
+                            : SysStats.cpuCores + " threads"
+                    }
                     CircularProgress {
                         value: SysStats.ramPct
-                        ringColor: Theme.accent
-                        icon: "\u{f035b}"
-                        title: "RAM"
-                        caption: SysStats.ramUsedGB.toFixed(1) + " / " + SysStats.ramTotalGB.toFixed(1) + " GB"
+                        ringColor: "#b76ff1"
+                        title: "Memory"
+                        caption: SysStats.ramUsedGB.toFixed(1) + " / "
+                               + SysStats.ramTotalGB.toFixed(1) + " GB"
                     }
                     CircularProgress {
                         value: SysStats.diskPct
-                        ringColor: Theme.clockFg
-                        icon: "\u{f02ca}"
+                        ringColor: "#f0b429"
                         title: "Disk"
-                        caption: Math.round(SysStats.diskUsedGB) + " / " + Math.round(SysStats.diskTotalGB) + " GB"
+                        caption: Math.round(SysStats.diskUsedGB) + " / "
+                               + Math.round(SysStats.diskTotalGB) + " GB"
                     }
-                    CircularProgress {
-                        value: SysStats.gpuPct
-                        ringColor: Theme.netFg
-                        icon: "\u{f08ae}"
-                        title: "GPU"
-                        caption: SysStats.gpuMemUsedGB.toFixed(1) + " / " + SysStats.gpuMemTotalGB.toFixed(1) + " GB"
+                }
+
+                // ---- Graphics: one meter per DRM card ----
+                Column {
+                    width: parent.width
+                    spacing: 16
+                    visible: SysStats.gpus.length > 0
+
+                    Rectangle {
+                        width: parent.width; height: 1
+                        color: Theme.bar.popupInset
+                    }
+
+                    Repeater {
+                        model: SysStats.gpus
+                        StatRow {
+                            width: statsCol.width
+                            icon: "\u{f08ae}"
+                            label: modelData.label
+                            // Which card actually drives the desktop is the
+                            // single most useful fact on a two-GPU machine.
+                            chip: modelData.kind === "igpu" ? "iGPU"
+                                : modelData.kind === "dgpu" ? "dGPU" : ""
+                            badge: statsPopup.tempText(modelData.temp)
+                            badgeColor: statsPopup.tempColor(modelData.temp)
+                            tint: statsPopup.gpuPalette[index % statsPopup.gpuPalette.length]
+                            value: modelData.pct
+                            // i915/xe expose no busy counter; a dash is honest,
+                            // a confident 0% is not.
+                            hasValue: modelData.hasUtil
+                            detailLeft: modelData.name
+                            // Naming the pool matters: an APU's figure is
+                            // borrowed system RAM, not dedicated VRAM.
+                            detailRight: modelData.hasMem
+                                ? modelData.memUsedGB.toFixed(1) + " / "
+                                  + modelData.memTotalGB.toFixed(1) + " GB "
+                                  + modelData.memKind
+                                : ""
+                        }
                     }
                 }
             }
         }
 
     }
+
+    // Notification toasts — their own overlay window so they float above
+    // everything without the bar having to reserve space for them.
+    NotificationToasts { }
 
     // ============================ VERTICAL SIDE BAR ============================
     // Used by the sidebar-left / sidebar-right layouts. A separate window so it can
@@ -800,7 +944,7 @@ Scope {
             radius: 22
             color: Qt.rgba(0.11, 0.11, 0.13, 0.92)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.07)
+            border.color: Theme.inkB(0.07)
         }
 
         // ---- top cluster — data-driven from Theme.vbarTop ----
@@ -940,6 +1084,17 @@ Scope {
         name: "sidebar"
         description: "Toggle the dashboard sidebar"
         onPressed: sidebar.open = !sidebar.open
+    }
+    GlobalShortcut {
+        name: "notifications"
+        description: "Open the notification centre"
+        // Opens the sidebar straight onto Alerts rather than toggling blind —
+        // if it is already showing something else, switch to Alerts instead of
+        // closing the panel the user just asked to read.
+        onPressed: {
+            if (sidebar.open && sidebar.tab === "notif") sidebar.open = false
+            else { sidebar.tab = "notif"; sidebar.open = true }
+        }
     }
     GlobalShortcut {
         name: "settings"

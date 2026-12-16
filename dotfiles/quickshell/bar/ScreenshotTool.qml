@@ -41,9 +41,9 @@ Scope {
     // the MDI names don't map cleanly (e.g. F0177 is a coffee cup, F018E a
     // contact card). f08c6 = window frame, f0379 = monitor, f0293 = crop brackets.
     readonly property var modes: [
-        { key: "window", name: "Window",      sub: "Pick a window",     icon: "\u{f08c6}", color: Theme.taskFg },
-        { key: "screen", name: "Full screen", sub: "The whole monitor", icon: "\u{f0379}", color: Theme.accent },
-        { key: "region", name: "Selection",   sub: "Drag a region",     icon: "\u{f0293}", color: Theme.clockFg }
+        { key: "window", name: "Window",      sub: "Pick a window",     icon: "\u{f08c6}", color: Theme.panel.taskFg },
+        { key: "screen", name: "Full screen", sub: "The whole monitor", icon: "\u{f0379}", color: Theme.panel.accent },
+        { key: "region", name: "Selection",   sub: "Drag a region",     icon: "\u{f0293}", color: Theme.panel.clockFg }
     ]
 
     // whether to bake the mouse cursor into the grab (persisted, toggled on the island)
@@ -178,10 +178,10 @@ Scope {
                 height: content.implicitHeight + 24
                 radius: 24
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.popupBg }
-                    GradientStop { position: 1.0; color: Theme.popupBg2 }
+                    GradientStop { position: 0.0; color: Theme.panel.popupBg }
+                    GradientStop { position: 1.0; color: Theme.panel.popupBg2 }
                 }
-                border.width: 1; border.color: Theme.popupBorder
+                border.width: 1; border.color: Theme.panel.popupBorder
                 MouseArea { anchors.fill: parent }   // swallow clicks (don't dismiss)
 
                 Column {
@@ -195,13 +195,13 @@ Scope {
                         Text {
                             text: "\u{f0100}"   // camera
                             font.family: Theme.iconFont; font.pixelSize: 15
-                            color: Qt.rgba(1, 1, 1, 0.6)
+                            color: Theme.inkP(0.6)
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: "Take a screenshot"
                             font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                            color: Qt.rgba(1, 1, 1, 0.72)
+                            color: Theme.inkP(0.72)
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -223,9 +223,9 @@ Scope {
                                     anchors.fill: parent
                                     radius: 16
                                     color: cell.active ? Qt.rgba(cell.col.r, cell.col.g, cell.col.b, 0.16)
-                                                       : Qt.rgba(1, 1, 1, 0.045)
+                                                       : Theme.inkP(0.045)
                                     border.width: cell.active ? 1.5 : 1
-                                    border.color: cell.active ? cell.col : Qt.rgba(1, 1, 1, 0.08)
+                                    border.color: cell.active ? cell.col : Theme.inkP(0.08)
                                     scale: cell.active ? 1.0 : 0.97
                                     Behavior on color { ColorAnimation { duration: 130 } }
                                     Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
@@ -237,20 +237,20 @@ Scope {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: cell.modelData.icon
                                             font.family: Theme.iconFont; font.pixelSize: 34
-                                            color: cell.active ? cell.col : Qt.rgba(1, 1, 1, 0.82)
+                                            color: cell.active ? cell.col : Theme.inkP(0.82)
                                             Behavior on color { ColorAnimation { duration: 130 } }
                                         }
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: cell.modelData.name
                                             font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                            color: cell.active ? "white" : Qt.rgba(1, 1, 1, 0.82)
+                                            color: cell.active ? Theme.panel.text : Theme.inkP(0.82)
                                         }
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: cell.modelData.sub
                                             font.family: Theme.font; font.pixelSize: 10
-                                            color: Qt.rgba(1, 1, 1, 0.4)
+                                            color: Theme.inkP(0.4)
                                         }
                                     }
 
@@ -260,7 +260,7 @@ Scope {
                                         anchors.topMargin: 7; anchors.leftMargin: 9
                                         text: (cell.index + 1).toString()
                                         font.family: Theme.font; font.pixelSize: 10; font.bold: true
-                                        color: Qt.rgba(1, 1, 1, 0.3)
+                                        color: Theme.inkP(0.3)
                                     }
                                 }
 
@@ -281,11 +281,11 @@ Scope {
                         width: cursorRow.implicitWidth + 26
                         height: 32
                         radius: 16
-                        color: cursorMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.045)
+                        color: cursorMa.containsMouse ? Theme.inkP(0.08) : Theme.inkP(0.045)
                         border.width: 1
                         border.color: Settings.shotCaptureCursor
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5)
-                            : Qt.rgba(1, 1, 1, 0.08)
+                            ? Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.5)
+                            : Theme.inkP(0.08)
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on border.color { ColorAnimation { duration: 120 } }
 
@@ -297,23 +297,23 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "\u{f037d}"   // mouse
                                 font.family: Theme.iconFont; font.pixelSize: 14
-                                color: Settings.shotCaptureCursor ? Theme.accent : Qt.rgba(1, 1, 1, 0.5)
+                                color: Settings.shotCaptureCursor ? Theme.panel.accent : Theme.inkP(0.5)
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "Capture cursor"
                                 font.family: Theme.font; font.pixelSize: 12
-                                color: Qt.rgba(1, 1, 1, 0.72)
+                                color: Theme.inkP(0.72)
                             }
                             // switch
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 30; height: 17; radius: 8.5
-                                color: Settings.shotCaptureCursor ? Theme.accent : Qt.rgba(1, 1, 1, 0.15)
+                                color: Settings.shotCaptureCursor ? Theme.panel.accent : Theme.inkP(0.15)
                                 Behavior on color { ColorAnimation { duration: 130 } }
                                 Rectangle {
-                                    width: 13; height: 13; radius: 6.5; color: "white"
+                                    width: 13; height: 13; radius: 6.5; color: Theme.panel.text
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: Settings.shotCaptureCursor ? parent.width - width - 2 : 2
                                     Behavior on x { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
@@ -334,7 +334,7 @@ Scope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "← → select   ·   ↵ capture   ·   c cursor   ·   esc cancel"
                         font.family: Theme.font; font.pixelSize: 11
-                        color: Qt.rgba(1, 1, 1, 0.35)
+                        color: Theme.inkP(0.35)
                     }
                 }
             }
@@ -404,10 +404,10 @@ Scope {
                 height: cardCol.implicitHeight + 40
                 radius: 24
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.popupBg }
-                    GradientStop { position: 1.0; color: Theme.popupBg2 }
+                    GradientStop { position: 0.0; color: Theme.panel.popupBg }
+                    GradientStop { position: 1.0; color: Theme.panel.popupBg2 }
                 }
-                border.width: 1; border.color: Theme.popupBorder
+                border.width: 1; border.color: Theme.panel.popupBorder
                 MouseArea { anchors.fill: parent }
 
                 Column {
@@ -426,7 +426,7 @@ Scope {
                             spacing: 8
                             Text {
                                 text: "\u{f0100}"; font.family: Theme.iconFont; font.pixelSize: 17
-                                color: Theme.accent; anchors.verticalCenter: parent.verticalCenter
+                                color: Theme.panel.accent; anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -434,17 +434,17 @@ Scope {
                                     : resultWin.state === "copied" ? "Copied to clipboard"
                                     : "Screenshot ready"
                                 font.family: Theme.font; font.pixelSize: 15; font.bold: true
-                                color: "white"
+                                color: Theme.panel.text
                             }
                         }
                         // close (keeps the temp file)
                         Rectangle {
                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                             width: 26; height: 26; radius: 13
-                            color: closeMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                            color: closeMa.containsMouse ? Theme.inkP(0.12) : Theme.inkP(0.05)
                             Text {
                                 anchors.centerIn: parent; text: "\u{f0156}"
-                                font.family: Theme.iconFont; font.pixelSize: 14; color: "white"
+                                font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.panel.text
                             }
                             MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor; onClicked: resultWin.open = false }
@@ -455,7 +455,7 @@ Scope {
                     Rectangle {
                         width: parent.width; height: 520
                         radius: 14; color: Qt.rgba(0, 0, 0, 0.28)
-                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+                        border.width: 1; border.color: Theme.inkP(0.07)
                         clip: true
                         Image {
                             anchors.fill: parent; anchors.margins: 6
@@ -475,21 +475,21 @@ Scope {
                         ScreenshotAction {
                             width: (parent.width - 20) / 3
                             glyph: "\u{f018f}"; label: "Copy"; sub: "C"
-                            tint: Theme.accent
+                            tint: Theme.panel.accent
                             onTrigger: shot.doCopy()
                         }
                         // Save
                         ScreenshotAction {
                             width: (parent.width - 20) / 3
                             glyph: "\u{f0193}"; label: "Save"; sub: "S / ↵"
-                            tint: Theme.clockFg
+                            tint: Theme.panel.clockFg
                             onTrigger: shot.doSave()
                         }
                         // Delete
                         ScreenshotAction {
                             width: (parent.width - 20) / 3
                             glyph: "\u{f0a7a}"; label: "Delete"; sub: "D"
-                            tint: Theme.wsActive
+                            tint: Theme.panel.wsActive
                             onTrigger: shot.doDelete()
                         }
                     }

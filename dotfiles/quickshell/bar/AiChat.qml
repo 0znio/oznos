@@ -251,7 +251,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "\u{f06a9}"
                 font.family: Theme.iconFont; font.pixelSize: 46
-                color: Qt.rgba(1, 1, 1, 0.25)
+                color: Theme.inkP(0.25)
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -260,12 +260,12 @@ Item {
                 wrapMode: Text.Wrap
                 text: "No AI provider yet.\nAdd an endpoint and API key to start chatting."
                 font.family: Theme.font; font.pixelSize: 14
-                color: Qt.rgba(1, 1, 1, 0.55)
+                color: Theme.inkP(0.55)
             }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 156; height: 38; radius: 12
-                color: openHover.hovered ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
+                color: openHover.hovered ? Qt.lighter(Theme.panel.accent, 1.1) : Theme.panel.accent
                 Text {
                     anchors.centerIn: parent
                     text: "Open AI Settings"
@@ -333,12 +333,12 @@ Item {
                 spacing: 7
                 MiniToggle {
                     glyph: "\u{f1719}"; label: "Think"
-                    on: Settings.aiThink; accent: Theme.btFg
+                    on: Settings.aiThink; accent: Theme.panel.btFg
                     onToggle: { Settings.aiThink = !Settings.aiThink; Settings.save() }
                 }
                 MiniToggle {
                     glyph: "\u{f0241}"; label: "Auto"
-                    on: Settings.aiAutoMode; accent: Theme.clockFg
+                    on: Settings.aiAutoMode; accent: Theme.panel.clockFg
                     onToggle: { Settings.aiAutoMode = !Settings.aiAutoMode; Settings.save() }
                 }
             }
@@ -374,7 +374,7 @@ Item {
                 wrapMode: Text.Wrap
                 text: "Ask anything — I can read your files, run commands, and search the web."
                 font.family: Theme.font; font.pixelSize: 13
-                color: Qt.rgba(1, 1, 1, 0.32)
+                color: Theme.inkP(0.32)
             }
 
             delegate: Item {
@@ -430,8 +430,8 @@ Item {
                                         width: isImg ? 132 : Math.min(uchipT.implicitWidth + 40, 200)
                                         height: isImg ? 92 : 38
                                         radius: 10
-                                        color: Qt.rgba(1, 1, 1, 0.06)
-                                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                                        color: Theme.inkP(0.06)
+                                        border.width: 1; border.color: Theme.inkP(0.12)
                                         clip: true
                                         Image {
                                             visible: parent.isImg
@@ -444,13 +444,13 @@ Item {
                                             visible: !parent.isImg
                                             anchors.left: parent.left; anchors.leftMargin: 10
                                             anchors.verticalCenter: parent.verticalCenter; spacing: 7
-                                            Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0219}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.taskFg }
+                                            Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0219}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.panel.taskFg }
                                             Text {
                                                 id: uchipT
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: modelData.name || "file"; elide: Text.ElideMiddle
                                                 width: Math.min(implicitWidth, 130)
-                                                font.family: Theme.font; font.pixelSize: 12; color: "white"
+                                                font.family: Theme.font; font.pixelSize: 12; color: Theme.panel.text
                                             }
                                         }
                                         MouseArea {
@@ -473,9 +473,9 @@ Item {
                                     readonly property real implicitW: utext.implicitWidth + 28
                                     height: utext.implicitHeight + 20
                                     radius: 16
-                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.22)
                                     border.width: 1
-                                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                                    border.color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.35)
                                     Text {
                                         id: utext
                                         anchors.fill: parent
@@ -484,7 +484,7 @@ Item {
                                         text: del.content
                                         wrapMode: Text.Wrap
                                         font.family: Theme.font; font.pixelSize: 14
-                                        color: "white"
+                                        color: Theme.panel.text
                                     }
                                 }
                             }
@@ -504,8 +504,8 @@ Item {
                                 width: parent.width
                                 visible: del.reasoning.length > 0
                                 radius: 11
-                                color: Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.06)
-                                border.width: 1; border.color: Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.20)
+                                color: Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.06)
+                                border.width: 1; border.color: Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.20)
                                 implicitHeight: thinkCol.implicitHeight + 16
                                 Behavior on implicitHeight { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
                                 clip: true
@@ -524,20 +524,20 @@ Item {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "\u{f09d2}"
-                                                font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.btFg
+                                                font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.panel.btFg
                                             }
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: del.streaming && del.content.length === 0 ? "Thinking…" : "Thoughts"
                                                 font.family: Theme.font; font.pixelSize: 12; font.bold: true
-                                                color: Theme.btFg
+                                                color: Theme.panel.btFg
                                             }
                                         }
                                         Text {
                                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                             text: del.thinkOpen ? "\u{f0143}" : "\u{f0140}"
                                             font.family: Theme.iconFont; font.pixelSize: 14
-                                            color: Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.7)
+                                            color: Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.7)
                                         }
                                     }
                                     // scrollable reasoning body — capped height so it never grows huge
@@ -561,7 +561,7 @@ Item {
                                             lineHeight: 1.15
                                             lineHeightMode: Text.ProportionalHeight
                                             font.family: Theme.font; font.pixelSize: 13
-                                            color: Qt.rgba(1, 1, 1, 0.62)
+                                            color: Theme.inkP(0.62)
                                         }
                                     }
                                 }
@@ -589,12 +589,12 @@ Item {
                                     visible: ansHover.hovered && !del.streaming
                                     width: 26; height: 26; radius: 7
                                     color: Qt.rgba(0.17, 0.17, 0.21, 0.96)
-                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                                    border.width: 1; border.color: Theme.inkP(0.12)
                                     Text {
                                         anchors.centerIn: parent
                                         text: chat.copiedMid === del.mid ? "\u{f012c}" : "\u{f018f}"
                                         font.family: Theme.iconFont; font.pixelSize: 14
-                                        color: chat.copiedMid === del.mid ? Theme.clockFg : Qt.rgba(1, 1, 1, 0.75)
+                                        color: chat.copiedMid === del.mid ? Theme.panel.clockFg : Theme.inkP(0.75)
                                     }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: chat.copyAnswer(del.content, del.mid) }
@@ -610,7 +610,7 @@ Item {
                                     Rectangle {
                                         required property int index
                                         width: 7; height: 7; radius: 3.5
-                                        color: Qt.rgba(1, 1, 1, 0.5)
+                                        color: Theme.inkP(0.5)
                                         SequentialAnimation on opacity {
                                             running: del.streaming; loops: Animation.Infinite
                                             PauseAnimation { duration: index * 160 }
@@ -653,11 +653,11 @@ Item {
                             readonly property bool known: ["web_search", "run_shell", "python_eval", "http_get", "read_file", "list_dir", "write_file"].indexOf(tname) >= 0
                             width: childCol.width
                             radius: 13
-                            color: Qt.rgba(1, 1, 1, 0.045)
+                            color: Theme.inkP(0.045)
                             border.width: 1
-                            border.color: del.status === "pending" ? Qt.rgba(Theme.volFg.r, Theme.volFg.g, Theme.volFg.b, 0.5)
+                            border.color: del.status === "pending" ? Qt.rgba(Theme.panel.volFg.r, Theme.panel.volFg.g, Theme.panel.volFg.b, 0.5)
                                         : del.status === "error" || del.status === "denied" ? Qt.rgba(0.9, 0.4, 0.4, 0.4)
-                                        : Qt.rgba(1, 1, 1, 0.08)
+                                        : Theme.inkP(0.08)
                             implicitHeight: toolCol.implicitHeight + 22
                             Column {
                                 id: toolCol
@@ -672,13 +672,13 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: toolCard.toolIcon
                                         font.family: Theme.iconFont; font.pixelSize: 15
-                                        color: Theme.netFg
+                                        color: Theme.panel.netFg
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: toolCard.toolLabel
                                         font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                        color: "white"
+                                        color: Theme.panel.text
                                     }
                                     // the search query, inline (from live args, or the stored result JSON)
                                     Text {
@@ -689,7 +689,7 @@ Item {
                                         text: "“" + q + "”"
                                         elide: Text.ElideRight
                                         font.family: Theme.font; font.pixelSize: 12
-                                        color: Qt.rgba(1, 1, 1, 0.5)
+                                        color: Theme.inkP(0.5)
                                     }
                                     // path detail for file tools
                                     Text {
@@ -699,7 +699,7 @@ Item {
                                         text: toolCard.toolDetail
                                         elide: Text.ElideMiddle
                                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
-                                        color: Qt.rgba(1, 1, 1, 0.5)
+                                        color: Theme.inkP(0.5)
                                     }
                                     Item { width: 1; height: 1 }
                                     // status chip
@@ -707,9 +707,9 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: del.status.length > 0
                                         width: chipT.implicitWidth + 16; height: 20; radius: 10
-                                        color: del.status === "done" ? Qt.rgba(Theme.clockFg.r, Theme.clockFg.g, Theme.clockFg.b, 0.2)
-                                             : del.status === "pending" ? Qt.rgba(Theme.volFg.r, Theme.volFg.g, Theme.volFg.b, 0.2)
-                                             : del.status === "running" ? Qt.rgba(1, 1, 1, 0.1)
+                                        color: del.status === "done" ? Qt.rgba(Theme.panel.clockFg.r, Theme.panel.clockFg.g, Theme.panel.clockFg.b, 0.2)
+                                             : del.status === "pending" ? Qt.rgba(Theme.panel.volFg.r, Theme.panel.volFg.g, Theme.panel.volFg.b, 0.2)
+                                             : del.status === "running" ? Theme.inkP(0.1)
                                              : Qt.rgba(0.9, 0.4, 0.4, 0.2)
                                         Text {
                                             id: chipT
@@ -718,10 +718,10 @@ Item {
                                                 : del.status === "running" ? "running…"
                                                 : del.status
                                             font.family: Theme.font; font.pixelSize: 10; font.bold: true
-                                            color: del.status === "done" ? Theme.clockFg
-                                                 : del.status === "pending" ? Theme.volFg
+                                            color: del.status === "done" ? Theme.panel.clockFg
+                                                 : del.status === "pending" ? Theme.panel.volFg
                                                  : del.status === "denied" || del.status === "error" ? Qt.rgba(0.95, 0.55, 0.55, 1)
-                                                 : Qt.rgba(1, 1, 1, 0.7)
+                                                 : Theme.inkP(0.7)
                                         }
                                     }
                                 }
@@ -748,16 +748,16 @@ Item {
                                     spacing: 8
                                     Rectangle {
                                         width: 78; height: 30; radius: 9
-                                        color: denyHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
-                                        Text { anchors.centerIn: parent; text: "Deny"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "white" }
+                                        color: denyHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.06)
+                                        border.width: 1; border.color: Theme.inkP(0.12)
+                                        Text { anchors.centerIn: parent; text: "Deny"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: Theme.panel.text }
                                         HoverHandler { id: denyHover }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                             onClicked: AiService.confirmTool(del.callId, false) }
                                     }
                                     Rectangle {
                                         width: 78; height: 30; radius: 9
-                                        color: runHover.hovered ? Qt.lighter(Theme.clockFg, 1.12) : Theme.clockFg
+                                        color: runHover.hovered ? Qt.lighter(Theme.panel.clockFg, 1.12) : Theme.panel.clockFg
                                         Text { anchors.centerIn: parent; text: "Run"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: Qt.rgba(0.05, 0.05, 0.07, 1) }
                                         HoverHandler { id: runHover }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -793,7 +793,7 @@ Item {
                                             Text {
                                                 text: shellCol.isPy ? "\u{f0320}" : "$"
                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true
-                                                color: shellCol.isPy ? Theme.btFg : Theme.clockFg
+                                                color: shellCol.isPy ? Theme.panel.btFg : Theme.panel.clockFg
                                             }
                                             Text {
                                                 width: parent.width - 24
@@ -818,14 +818,14 @@ Item {
                                             visible: !!shellCol.shd
                                             width: exT.implicitWidth + 18; height: 20; radius: 10
                                             readonly property bool okExit: shellCol.shd && shellCol.shd.exit === 0
-                                            color: okExit ? Qt.rgba(Theme.clockFg.r, Theme.clockFg.g, Theme.clockFg.b, 0.18)
+                                            color: okExit ? Qt.rgba(Theme.panel.clockFg.r, Theme.panel.clockFg.g, Theme.panel.clockFg.b, 0.18)
                                                           : Qt.rgba(0.9, 0.4, 0.4, 0.18)
                                             Text {
                                                 id: exT
                                                 anchors.centerIn: parent
                                                 text: "exit " + (shellCol.shd ? shellCol.shd.exit : "")
                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true
-                                                color: parent.okExit ? Theme.clockFg : Qt.rgba(0.95, 0.55, 0.55, 1)
+                                                color: parent.okExit ? Theme.panel.clockFg : Qt.rgba(0.95, 0.55, 0.55, 1)
                                             }
                                         }
                                         Text {
@@ -833,7 +833,7 @@ Item {
                                             visible: shellCol.shd && shellCol.out.length === 0
                                             text: "no output"
                                             font.family: Theme.font; font.pixelSize: 11
-                                            color: Qt.rgba(1, 1, 1, 0.35)
+                                            color: Theme.inkP(0.35)
                                         }
                                     }
                                 }
@@ -851,7 +851,7 @@ Item {
                                     width: parent.width
                                     visible: del.name === "write_file" && del.result.length > 0
                                     radius: 8
-                                    color: del.status === "error" ? Qt.rgba(0.9, 0.4, 0.4, 0.1) : Qt.rgba(Theme.clockFg.r, Theme.clockFg.g, Theme.clockFg.b, 0.1)
+                                    color: del.status === "error" ? Qt.rgba(0.9, 0.4, 0.4, 0.1) : Qt.rgba(Theme.panel.clockFg.r, Theme.panel.clockFg.g, Theme.panel.clockFg.b, 0.1)
                                     implicitHeight: 36
                                     Row {
                                         anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
@@ -860,7 +860,7 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: del.status === "error" ? "\u{f0156}" : "\u{f012c}"
                                             font.family: Theme.iconFont; font.pixelSize: 14
-                                            color: del.status === "error" ? "#ff7a7a" : Theme.clockFg
+                                            color: del.status === "error" ? "#ff7a7a" : Theme.panel.clockFg
                                         }
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
@@ -880,8 +880,8 @@ Item {
                                     property var hd: chat.httpData(del.result)
                                     Rectangle {
                                         width: parent.width; radius: 8
-                                        color: Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.10)
-                                        border.width: 1; border.color: Qt.rgba(Theme.btFg.r, Theme.btFg.g, Theme.btFg.b, 0.22)
+                                        color: Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.10)
+                                        border.width: 1; border.color: Qt.rgba(Theme.panel.btFg.r, Theme.panel.btFg.g, Theme.panel.btFg.b, 0.22)
                                         implicitHeight: hdrCol.implicitHeight + 16
                                         Column {
                                             id: hdrCol
@@ -891,12 +891,12 @@ Item {
                                                 width: parent.width; elide: Text.ElideRight
                                                 visible: text.length > 0
                                                 text: httpCol.hd ? (httpCol.hd.title || "") : ""
-                                                font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white"
+                                                font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.panel.text
                                             }
                                             Text {
                                                 width: parent.width; elide: Text.ElideMiddle
                                                 text: httpCol.hd ? httpCol.hd.url : chat.argOf(del.args, "url")
-                                                font.family: Theme.font; font.pixelSize: 11; color: Theme.btFg
+                                                font.family: Theme.font; font.pixelSize: 11; color: Theme.panel.btFg
                                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                                     onClicked: if (httpCol.hd && httpCol.hd.url) Qt.openUrlExternally(httpCol.hd.url) }
                                             }
@@ -940,9 +940,9 @@ Item {
                                             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                                             width: 28; height: 28; radius: 14
                                             opacity: del.webPage > 0 ? 1 : 0.28
-                                            color: lnHover.hovered && del.webPage > 0 ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(1, 1, 1, 0.06)
-                                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
-                                            Text { anchors.centerIn: parent; text: "\u{f0141}"; font.family: Theme.iconFont; font.pixelSize: 16; color: "white" }
+                                            color: lnHover.hovered && del.webPage > 0 ? Theme.inkP(0.15) : Theme.inkP(0.06)
+                                            border.width: 1; border.color: Theme.inkP(0.1)
+                                            Text { anchors.centerIn: parent; text: "\u{f0141}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.panel.text }
                                             HoverHandler { id: lnHover }
                                             MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; enabled: del.webPage > 0
                                                 onClicked: del.webPage = Math.max(0, del.webPage - 1) }
@@ -952,9 +952,9 @@ Item {
                                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                             width: 28; height: 28; radius: 14
                                             opacity: del.webPage < webCol.pages - 1 ? 1 : 0.28
-                                            color: rnHover.hovered && del.webPage < webCol.pages - 1 ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(1, 1, 1, 0.06)
-                                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
-                                            Text { anchors.centerIn: parent; text: "\u{f0142}"; font.family: Theme.iconFont; font.pixelSize: 16; color: "white" }
+                                            color: rnHover.hovered && del.webPage < webCol.pages - 1 ? Theme.inkP(0.15) : Theme.inkP(0.06)
+                                            border.width: 1; border.color: Theme.inkP(0.1)
+                                            Text { anchors.centerIn: parent; text: "\u{f0142}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.panel.text }
                                             HoverHandler { id: rnHover }
                                             MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; enabled: del.webPage < webCol.pages - 1
                                                 onClicked: del.webPage = Math.min(webCol.pages - 1, del.webPage + 1) }
@@ -994,7 +994,7 @@ Item {
                                                 required property int index
                                                 width: index === del.webPage ? 16 : 6
                                                 height: 6; radius: 3
-                                                color: index === del.webPage ? Theme.netFg : Qt.rgba(1, 1, 1, 0.2)
+                                                color: index === del.webPage ? Theme.panel.netFg : Theme.inkP(0.2)
                                                 Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                                 MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: del.webPage = index }
                                             }
@@ -1045,20 +1045,20 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "\u{f0b9a}"
                     font.family: Theme.iconFont; font.pixelSize: 11
-                    color: Qt.rgba(1, 1, 1, 0.32)
+                    color: Theme.inkP(0.32)
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "↑ " + chat.fmtTokens(AiService.tokensIn) + "   ↓ " + chat.fmtTokens(AiService.tokensOut) + " tokens"
                     font.family: Theme.font; font.pixelSize: 11
-                    color: Qt.rgba(1, 1, 1, 0.40)
+                    color: Theme.inkP(0.40)
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: chat.estCost > 0
                     text: "≈ $" + chat.estCost.toFixed(chat.estCost < 0.01 ? 4 : 2)
                     font.family: Theme.font; font.pixelSize: 11; font.bold: true
-                    color: Qt.rgba(Theme.clockFg.r, Theme.clockFg.g, Theme.clockFg.b, 0.85)
+                    color: Qt.rgba(Theme.panel.clockFg.r, Theme.panel.clockFg.g, Theme.panel.clockFg.b, 0.85)
                 }
             }
         }
@@ -1068,9 +1068,9 @@ Item {
             id: inputBox
             width: parent.width - threadScroll.gutter
             radius: 16
-            color: Qt.rgba(1, 1, 1, 0.06)
+            color: Theme.inkP(0.06)
             border.width: 1
-            border.color: input.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.10)
+            border.color: input.activeFocus ? Theme.panel.accent : Theme.inkP(0.10)
             Behavior on border.color { ColorAnimation { duration: 130 } }
             readonly property int chipsH: pendingAtts.count > 0 ? 64 : 0
             readonly property int textH: Math.min(Math.max(input.implicitHeight, 30), 120)
@@ -1097,8 +1097,8 @@ Item {
                             required property string name
                             height: chipRow.height; width: kind === "image" ? height : Math.min(nameT.implicitWidth + 54, 190)
                             radius: 10
-                            color: Qt.rgba(1, 1, 1, 0.07)
-                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                            color: Theme.inkP(0.07)
+                            border.width: 1; border.color: Theme.inkP(0.12)
                             clip: true
                             // image thumbnail
                             Image {
@@ -1114,13 +1114,13 @@ Item {
                                 visible: kind !== "image"
                                 anchors.left: parent.left; anchors.leftMargin: 9
                                 anchors.verticalCenter: parent.verticalCenter; spacing: 7
-                                Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0219}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.taskFg }
+                                Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0219}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.panel.taskFg }
                                 Text {
                                     id: nameT
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: name; elide: Text.ElideMiddle
                                     width: Math.min(implicitWidth, 120)
-                                    font.family: Theme.font; font.pixelSize: 12; color: "white"
+                                    font.family: Theme.font; font.pixelSize: 12; color: Theme.panel.text
                                 }
                             }
                             // remove ×
@@ -1128,7 +1128,7 @@ Item {
                                 anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 3
                                 width: 18; height: 18; radius: 9
                                 color: Qt.rgba(0, 0, 0, 0.6)
-                                Text { anchors.centerIn: parent; text: "\u{f0156}"; font.family: Theme.iconFont; font.pixelSize: 11; color: "white" }
+                                Text { anchors.centerIn: parent; text: "\u{f0156}"; font.family: Theme.iconFont; font.pixelSize: 11; color: Theme.panel.text }
                                 MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: chat.removeAttachment(index) }
                             }
                         }
@@ -1149,8 +1149,8 @@ Item {
                     id: input
                     width: inputFlick.width
                     placeholderText: "Message…   (Enter to send · Shift+Enter for newline)"
-                    placeholderTextColor: Qt.rgba(1, 1, 1, 0.32)
-                    color: "white"
+                    placeholderTextColor: Theme.inkP(0.32)
+                    color: Theme.panel.text
                     font.family: Theme.font; font.pixelSize: 14
                     wrapMode: TextArea.Wrap
                     selectByMouse: true
@@ -1177,7 +1177,7 @@ Item {
                     glyph: "\u{f070f}"
                     toggle: true
                     on: Settings.aiWebSearch
-                    accent: Theme.wifiFg
+                    accent: Theme.panel.wifiFg
                     tip: Settings.aiWebSearch ? "Web search: on" : "Web search: off"
                     onTrigger: { Settings.aiWebSearch = !Settings.aiWebSearch; Settings.save() }
                 }
@@ -1192,13 +1192,13 @@ Item {
                 width: 38; height: 38; radius: 19
                 readonly property bool canSend: input.text.trim().length > 0 || pendingAtts.count > 0
                 color: AiService.streaming ? Qt.rgba(0.9, 0.4, 0.4, 0.9)
-                     : canSend ? Theme.accent : Qt.rgba(1, 1, 1, 0.10)
+                     : canSend ? Theme.panel.accent : Theme.inkP(0.10)
                 Behavior on color { ColorAnimation { duration: 130 } }
                 Text {
                     anchors.centerIn: parent
                     text: AiService.streaming ? "\u{f04db}" : "\u{f048a}"
                     font.family: Theme.iconFont; font.pixelSize: 18
-                    color: AiService.streaming || sendBtn.canSend ? Qt.rgba(0.05, 0.05, 0.07, 1) : Qt.rgba(1, 1, 1, 0.4)
+                    color: AiService.streaming || sendBtn.canSend ? Qt.rgba(0.05, 0.05, 0.07, 1) : Theme.inkP(0.4)
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -1234,18 +1234,18 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Conversations"
                         font.family: Theme.font; font.pixelSize: 15; font.bold: true
-                        color: "white"
+                        color: Theme.panel.text
                     }
                 }
                 Rectangle {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     width: 92; height: 30; radius: 9
-                    color: newHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                    color: newHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.06)
+                    border.width: 1; border.color: Theme.inkP(0.12)
                     Row {
                         anchors.centerIn: parent; spacing: 6
-                        Text { text: "\u{f0415}"; font.family: Theme.iconFont; font.pixelSize: 13; color: "white" }
-                        Text { text: "New"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "white" }
+                        Text { text: "\u{f0415}"; font.family: Theme.iconFont; font.pixelSize: 13; color: Theme.panel.text }
+                        Text { text: "New"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: Theme.panel.text }
                     }
                     HoverHandler { id: newHover }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1257,7 +1257,7 @@ Item {
                 visible: (AiService.conversations || []).length === 0
                 text: "No conversations yet."
                 font.family: Theme.font; font.pixelSize: 13
-                color: Qt.rgba(1, 1, 1, 0.4)
+                color: Theme.inkP(0.4)
             }
 
             ListView {
@@ -1271,8 +1271,8 @@ Item {
                     required property var modelData
                     width: ListView.view.width - histScroll.gutter
                     height: 46; radius: 11
-                    color: modelData.id === AiService.currentId ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                         : rowH.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                    color: modelData.id === AiService.currentId ? Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.18)
+                         : rowH.hovered ? Theme.inkP(0.06) : "transparent"
                     HoverHandler { id: rowH }
                     MouseArea {
                         anchors.fill: parent
@@ -1290,14 +1290,14 @@ Item {
                             text: modelData.title || "New chat"
                             elide: Text.ElideRight
                             font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                            color: "white"
+                            color: Theme.panel.text
                         }
                         Text {
                             width: parent.width
                             text: (modelData.model || "") + (modelData.provider ? "  ·  " + modelData.provider : "")
                             elide: Text.ElideRight
                             font.family: Theme.font; font.pixelSize: 10
-                            color: Qt.rgba(1, 1, 1, 0.4)
+                            color: Theme.inkP(0.4)
                         }
                     }
                     Text {
@@ -1345,7 +1345,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: chat.picker === "prov" ? "Select provider" : "Select model"
                         font.family: Theme.font; font.pixelSize: 15; font.bold: true
-                        color: "white"
+                        color: Theme.panel.text
                     }
                 }
                 // refresh the model list (re-fetch from the provider)
@@ -1360,7 +1360,7 @@ Item {
                 visible: chat.picker === "model" && AiService.modelsLoading
                 text: "Loading models…"
                 font.family: Theme.font; font.pixelSize: 12
-                color: Qt.rgba(1, 1, 1, 0.45)
+                color: Theme.inkP(0.45)
             }
             Text {
                 visible: chat.picker !== "" &&
@@ -1370,7 +1370,7 @@ Item {
                 text: chat.picker === "prov" ? "No providers yet — add one in Settings → AI."
                                              : "No models found. Open Settings → AI and Test the provider to load its models, or type one as the default."
                 font.family: Theme.font; font.pixelSize: 12
-                color: Qt.rgba(1, 1, 1, 0.4)
+                color: Theme.inkP(0.4)
             }
             ListView {
                 width: parent.width
@@ -1385,15 +1385,15 @@ Item {
                     width: ListView.view.width - selScroll.gutter
                     height: 40; radius: 10
                     readonly property bool sel: modelData === (chat.picker === "prov" ? chat.providerName : chat.modelId)
-                    color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
-                         : selHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                    color: sel ? Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.20)
+                         : selHover.hovered ? Theme.inkP(0.07) : "transparent"
                     Text {
                         anchors.left: parent.left; anchors.leftMargin: 12
                         anchors.right: selTick.left; anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData; elide: Text.ElideRight
                         font.family: Theme.font; font.pixelSize: 13; font.bold: parent.sel
-                        color: "white"
+                        color: Theme.panel.text
                     }
                     Text {
                         id: selTick
@@ -1401,7 +1401,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: parent.sel
                         text: "\u{f012c}"
-                        font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.accent
+                        font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.panel.accent
                     }
                     HoverHandler { id: selHover }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1432,7 +1432,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Persona"
-                        font.family: Theme.font; font.pixelSize: 15; font.bold: true; color: "white"
+                        font.family: Theme.font; font.pixelSize: 15; font.bold: true; color: Theme.panel.text
                     }
                 }
             }
@@ -1441,7 +1441,7 @@ Item {
                 visible: AiService.currentId !== 0
                 text: "This conversation already started with the \"" + chat.curPersona.label
                       + "\" persona. Start a new chat to choose a different one."
-                font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.4)
+                font.family: Theme.font; font.pixelSize: 11; color: Theme.inkP(0.4)
             }
             ListView {
                 width: parent.width
@@ -1458,9 +1458,9 @@ Item {
                     readonly property bool sel: index === chat.personaIdx
                     readonly property bool locked: AiService.currentId !== 0
                     opacity: locked && !sel ? 0.4 : 1
-                    color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                         : persHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.03)
-                    border.width: sel ? 1 : 0; border.color: Theme.accent
+                    color: sel ? Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.18)
+                         : persHover.hovered ? Theme.inkP(0.07) : Theme.inkP(0.03)
+                    border.width: sel ? 1 : 0; border.color: Theme.panel.accent
                     Row {
                         anchors.left: parent.left; anchors.leftMargin: 14
                         anchors.right: parent.right; anchors.rightMargin: 12
@@ -1469,26 +1469,26 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.glyph
                             font.family: Theme.iconFont; font.pixelSize: 22
-                            color: parent.parent.sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.7)
+                            color: parent.parent.sel ? Theme.panel.accent : Theme.inkP(0.7)
                         }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter; spacing: 2
                             width: parent.width - 70
                             Text {
                                 text: modelData.label
-                                font.family: Theme.font; font.pixelSize: 14; font.bold: true; color: "white"
+                                font.family: Theme.font; font.pixelSize: 14; font.bold: true; color: Theme.panel.text
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: modelData.prompt.length ? modelData.prompt : "The standard assistant."
-                                font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.45)
+                                font.family: Theme.font; font.pixelSize: 11; color: Theme.inkP(0.45)
                             }
                         }
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         visible: parent.sel
-                        text: "\u{f012c}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.accent
+                        text: "\u{f012c}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.panel.accent
                     }
                     HoverHandler { id: persHover }
                     MouseArea {
@@ -1523,25 +1523,25 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "\u{f033e}"
                 font.family: Theme.iconFont; font.pixelSize: 40
-                color: Qt.rgba(Theme.volFg.r, Theme.volFg.g, Theme.volFg.b, 0.85)
+                color: Qt.rgba(Theme.panel.volFg.r, Theme.panel.volFg.g, Theme.panel.volFg.b, 0.85)
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "AI keys are locked"
                 font.family: Theme.font; font.pixelSize: 16; font.bold: true
-                color: "white"
+                color: Theme.panel.text
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: "Enter your passphrase to unlock your API keys for this session."
                 font.family: Theme.font; font.pixelSize: 13
-                color: Qt.rgba(1, 1, 1, 0.5)
+                color: Theme.inkP(0.5)
             }
             Rectangle {
                 width: parent.width; height: 42; radius: 12
-                color: Qt.rgba(1, 1, 1, 0.06)
+                color: Theme.inkP(0.06)
                 border.width: 1
-                border.color: unlockField.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                border.color: unlockField.activeFocus ? Theme.panel.accent : Theme.inkP(0.12)
                 TextField {
                     id: unlockField
                     anchors.left: parent.left; anchors.right: eyeBtn.left
@@ -1550,8 +1550,8 @@ Item {
                     verticalAlignment: TextInput.AlignVCenter
                     echoMode: unlockOverlay.reveal ? TextInput.Normal : TextInput.Password
                     placeholderText: "Passphrase"
-                    placeholderTextColor: Qt.rgba(1, 1, 1, 0.32)
-                    color: "white"
+                    placeholderTextColor: Theme.inkP(0.32)
+                    color: Theme.panel.text
                     font.family: Theme.font; font.pixelSize: 14
                     background: null
                     onAccepted: chat.doUnlock()
@@ -1561,7 +1561,7 @@ Item {
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                     text: unlockOverlay.reveal ? "\u{f0209}" : "\u{f0208}"
                     font.family: Theme.iconFont; font.pixelSize: 17
-                    color: Qt.rgba(1, 1, 1, 0.55)
+                    color: Theme.inkP(0.55)
                     MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor
                         onClicked: unlockOverlay.reveal = !unlockOverlay.reveal }
                 }
@@ -1576,13 +1576,13 @@ Item {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 150; height: 40; radius: 12
-                color: unlockField.text.length > 0 ? (unlHover.hovered ? Qt.lighter(Theme.accent, 1.1) : Theme.accent)
-                                                   : Qt.rgba(1, 1, 1, 0.1)
+                color: unlockField.text.length > 0 ? (unlHover.hovered ? Qt.lighter(Theme.panel.accent, 1.1) : Theme.panel.accent)
+                                                   : Theme.inkP(0.1)
                 Text {
                     anchors.centerIn: parent
                     text: "Unlock"
                     font.family: Theme.font; font.pixelSize: 14; font.bold: true
-                    color: unlockField.text.length > 0 ? Qt.rgba(0.05, 0.05, 0.07, 1) : Qt.rgba(1, 1, 1, 0.4)
+                    color: unlockField.text.length > 0 ? Qt.rgba(0.05, 0.05, 0.07, 1) : Theme.inkP(0.4)
                 }
                 HoverHandler { id: unlHover }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: chat.doUnlock() }
@@ -1595,7 +1595,7 @@ Item {
                     ? "This deletes the encrypted store — you'll re-enter your keys. Tap again to confirm."
                     : "Forgot your passphrase?  Reset & start over"
                 font.family: Theme.font; font.pixelSize: 12
-                color: unlockOverlay.resetArmed ? "#ff8a8a" : Qt.rgba(1, 1, 1, 0.45)
+                color: unlockOverlay.resetArmed ? "#ff8a8a" : Theme.inkP(0.45)
                 MouseArea {
                     anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
                     onClicked: {
@@ -1639,7 +1639,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Attach a file"
-                        font.family: Theme.font; font.pixelSize: 15; font.bold: true; color: "white"
+                        font.family: Theme.font; font.pixelSize: 15; font.bold: true; color: Theme.panel.text
                     }
                 }
                 // quick toggle: show/hide hidden files (mirrors Settings → AI)
@@ -1647,8 +1647,8 @@ Item {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     width: hidRow.implicitWidth + 20; height: 28; radius: 9
                     readonly property bool on: Settings.aiShowHidden
-                    color: on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-                    border.width: 1; border.color: on ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                    color: on ? Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.18) : Theme.inkP(0.06)
+                    border.width: 1; border.color: on ? Theme.panel.accent : Theme.inkP(0.1)
                     Row {
                         id: hidRow
                         anchors.centerIn: parent; spacing: 6
@@ -1656,13 +1656,13 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.parent.on ? "\u{f0209}" : "\u{f0208}"
                             font.family: Theme.iconFont; font.pixelSize: 14
-                            color: parent.parent.on ? Theme.accent : Qt.rgba(1, 1, 1, 0.6)
+                            color: parent.parent.on ? Theme.panel.accent : Theme.inkP(0.6)
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Hidden"
                             font.family: Theme.font; font.pixelSize: 12; font.bold: parent.parent.on
-                            color: parent.parent.on ? "white" : Qt.rgba(1, 1, 1, 0.65)
+                            color: parent.parent.on ? Theme.panel.text : Theme.inkP(0.65)
                         }
                     }
                     MouseArea {
@@ -1675,14 +1675,14 @@ Item {
             // path bar with up button
             Rectangle {
                 width: parent.width; height: 36; radius: 10
-                color: Qt.rgba(1, 1, 1, 0.05); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.inkP(0.05); border.width: 1; border.color: Theme.inkP(0.08)
                 Row {
                     anchors.fill: parent; anchors.leftMargin: 5; anchors.rightMargin: 10; spacing: 7
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 28; height: 28; radius: 8
-                        color: fpUpHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                        Text { anchors.centerIn: parent; text: "\u{f005d}"; font.family: Theme.iconFont; font.pixelSize: 15; color: "white" }
+                        color: fpUpHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.06)
+                        Text { anchors.centerIn: parent; text: "\u{f005d}"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.panel.text }
                         HoverHandler { id: fpUpHover }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: chat.pickParent() }
                     }
@@ -1690,7 +1690,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 42; elide: Text.ElideMiddle
                         text: chat.pickPath
-                        font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.65)
+                        font.family: Theme.font; font.pixelSize: 11; color: Theme.inkP(0.65)
                     }
                 }
             }
@@ -1725,7 +1725,7 @@ Item {
                     required property string fileName
                     required property bool fileIsDir
                     width: fpList.width; height: 40; radius: 9
-                    color: fpRowHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                    color: fpRowHover.hovered ? Theme.inkP(0.07) : "transparent"
                     Row {
                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 11
                         // thumbnail for images, glyph otherwise
@@ -1744,20 +1744,20 @@ Item {
                                 anchors.centerIn: parent
                                 text: fpRow.fileIsDir ? "\u{f024b}" : "\u{f0219}"
                                 font.family: Theme.iconFont; font.pixelSize: 18
-                                color: fpRow.fileIsDir ? Theme.accent : Theme.taskFg
+                                color: fpRow.fileIsDir ? Theme.panel.accent : Theme.panel.taskFg
                             }
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             width: fpList.width - 70; elide: Text.ElideMiddle
                             text: fpRow.fileName
-                            font.family: Theme.font; font.pixelSize: 13; color: "white"
+                            font.family: Theme.font; font.pixelSize: 13; color: Theme.panel.text
                         }
                     }
                     Text {
                         visible: fpRow.fileIsDir
                         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                        text: "\u{f0142}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Qt.rgba(1, 1, 1, 0.3)
+                        text: "\u{f0142}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.inkP(0.3)
                     }
                     HoverHandler { id: fpRowHover }
                     MouseArea {
@@ -1807,7 +1807,7 @@ Item {
                 GradientStop { position: 0; color: "transparent" }
                 GradientStop { position: 1; color: Qt.rgba(0.05, 0.05, 0.06, 0.96) }
             }
-            Text { anchors.centerIn: parent; text: "show more"; font.family: Theme.font; font.pixelSize: 10; color: Qt.rgba(1, 1, 1, 0.5) }
+            Text { anchors.centerIn: parent; text: "show more"; font.family: Theme.font; font.pixelSize: 10; color: Theme.inkP(0.5) }
         }
         MouseArea {
             anchors.fill: parent
@@ -1826,9 +1826,9 @@ Item {
         readonly property string snippet: result ? (result.content || "") : ""
         readonly property string domain: chat.domainOf(url)
         radius: 11
-        color: wrcHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+        color: wrcHover.hovered ? Theme.inkP(0.08) : Theme.inkP(0.04)
         border.width: 1
-        border.color: wrcHover.hovered ? Qt.rgba(Theme.netFg.r, Theme.netFg.g, Theme.netFg.b, 0.35) : Qt.rgba(1, 1, 1, 0.08)
+        border.color: wrcHover.hovered ? Qt.rgba(Theme.panel.netFg.r, Theme.panel.netFg.g, Theme.panel.netFg.b, 0.35) : Theme.inkP(0.08)
         Behavior on color { ColorAnimation { duration: 120 } }
         Column {
             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -1839,7 +1839,7 @@ Item {
                 spacing: 8
                 Rectangle {
                     width: 22; height: 22; radius: 6
-                    color: Qt.rgba(1, 1, 1, 0.08)
+                    color: Theme.inkP(0.08)
                     anchors.verticalCenter: parent.verticalCenter
                     clip: true
                     Image {
@@ -1856,7 +1856,7 @@ Item {
                         visible: fav.status !== Image.Ready
                         text: "\u{f059f}"
                         font.family: Theme.iconFont; font.pixelSize: 13
-                        color: Theme.netFg
+                        color: Theme.panel.netFg
                     }
                 }
                 Text {
@@ -1865,7 +1865,7 @@ Item {
                     text: wrc.domain
                     elide: Text.ElideRight
                     font.family: Theme.font; font.pixelSize: 11
-                    color: Qt.rgba(1, 1, 1, 0.45)
+                    color: Theme.inkP(0.45)
                 }
             }
             Text {
@@ -1874,7 +1874,7 @@ Item {
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                 lineHeight: 1.1; lineHeightMode: Text.ProportionalHeight
                 font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                color: "white"
+                color: Theme.panel.text
             }
             Text {
                 width: parent.width
@@ -1883,7 +1883,7 @@ Item {
                 wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
                 lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
                 font.family: Theme.font; font.pixelSize: 11
-                color: Qt.rgba(1, 1, 1, 0.5)
+                color: Theme.inkP(0.5)
             }
         }
         HoverHandler { id: wrcHover }
@@ -1896,13 +1896,13 @@ Item {
         property string tip: ""
         signal trigger()
         width: 32; height: 32; radius: 9
-        color: ibHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+        color: ibHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.06)
+        border.width: 1; border.color: Theme.inkP(0.08)
         Text {
             anchors.centerIn: parent
             text: parent.glyph
             font.family: Theme.iconFont; font.pixelSize: 16
-            color: Qt.rgba(1, 1, 1, 0.85)
+            color: Theme.inkP(0.85)
         }
         HoverHandler { id: ibHover }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.trigger() }
@@ -1915,11 +1915,11 @@ Item {
         property string tip: ""
         property bool toggle: false      // toggle-style button (shows on/off state)
         property bool on: true
-        property color accent: Theme.accent
+        property color accent: Theme.panel.accent
         signal trigger()
         width: 30; height: 30; radius: 15
         color: it.toggle && it.on ? Qt.rgba(it.accent.r, it.accent.g, it.accent.b, 0.20)
-             : itHover.hovered ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, 0.05)
+             : itHover.hovered ? Theme.inkP(0.13) : Theme.inkP(0.05)
         border.width: it.toggle && it.on ? 1 : 0
         border.color: it.accent
         Behavior on color { ColorAnimation { duration: 120 } }
@@ -1927,15 +1927,15 @@ Item {
             anchors.centerIn: parent
             text: it.glyph
             font.family: Theme.iconFont; font.pixelSize: 16
-            color: it.toggle ? (it.on ? it.accent : Qt.rgba(1, 1, 1, 0.4))
-                 : itHover.hovered ? "white" : Qt.rgba(1, 1, 1, 0.6)
+            color: it.toggle ? (it.on ? it.accent : Theme.inkP(0.4))
+                 : itHover.hovered ? Theme.panel.text : Theme.inkP(0.6)
         }
         // tiny "off" strike for the toggle's disabled state
         Rectangle {
             visible: it.toggle && !it.on
             anchors.centerIn: parent
             width: 22; height: 2; radius: 1; rotation: 45
-            color: Qt.rgba(1, 1, 1, 0.5)
+            color: Theme.inkP(0.5)
         }
         HoverHandler { id: itHover }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: it.trigger() }
@@ -1946,13 +1946,13 @@ Item {
         property string glyph: ""
         property string label: ""
         property bool on: false
-        property color accent: Theme.accent
+        property color accent: Theme.panel.accent
         signal toggle()
         height: 30; radius: 15
         width: mtRow.implicitWidth + 18
-        color: mt.on ? Qt.rgba(mt.accent.r, mt.accent.g, mt.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
+        color: mt.on ? Qt.rgba(mt.accent.r, mt.accent.g, mt.accent.b, 0.18) : Theme.inkP(0.06)
         border.width: 1
-        border.color: mt.on ? mt.accent : Qt.rgba(1, 1, 1, 0.10)
+        border.color: mt.on ? mt.accent : Theme.inkP(0.10)
         Behavior on color { ColorAnimation { duration: 140 } }
         Row {
             id: mtRow
@@ -1962,13 +1962,13 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: mt.glyph
                 font.family: Theme.iconFont; font.pixelSize: 14
-                color: mt.on ? mt.accent : Qt.rgba(1, 1, 1, 0.5)
+                color: mt.on ? mt.accent : Theme.inkP(0.5)
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: mt.label
                 font.family: Theme.font; font.pixelSize: 12; font.bold: true
-                color: mt.on ? mt.accent : Qt.rgba(1, 1, 1, 0.6)
+                color: mt.on ? mt.accent : Theme.inkP(0.6)
             }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: mt.toggle() }
@@ -1980,8 +1980,8 @@ Item {
         property string placeholder: ""
         signal trigger()
         height: 32; radius: 9
-        color: scHover.hovered ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+        color: scHover.hovered ? Theme.inkP(0.11) : Theme.inkP(0.06)
+        border.width: 1; border.color: Theme.inkP(0.10)
         Row {
             anchors.fill: parent
             anchors.leftMargin: 11; anchors.rightMargin: 9
@@ -1992,13 +1992,13 @@ Item {
                 elide: Text.ElideRight
                 font.family: Theme.font; font.pixelSize: 12
                 font.bold: sc.current.length > 0
-                color: sc.current.length ? "white" : Qt.rgba(1, 1, 1, 0.45)
+                color: sc.current.length ? Theme.panel.text : Theme.inkP(0.45)
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "\u{f0140}"
                 font.family: Theme.iconFont; font.pixelSize: 13
-                color: Qt.rgba(1, 1, 1, 0.5)
+                color: Theme.inkP(0.5)
             }
         }
         HoverHandler { id: scHover }

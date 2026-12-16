@@ -122,11 +122,11 @@ PanelWindow {
             height: netPop.cardH
             radius: 22
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.popupBg }
-                GradientStop { position: 1.0; color: Theme.popupBg2 }
+                GradientStop { position: 0.0; color: Theme.panel.popupBg }
+                GradientStop { position: 1.0; color: Theme.panel.popupBg2 }
             }
             border.width: 1
-            border.color: Theme.popupBorder
+            border.color: Theme.panel.popupBorder
 
             HoverHandler { id: cardHover }
             Keys.onEscapePressed: netPop.typing ? netPop.cancelPassword() : (netPop.requested = false)
@@ -137,7 +137,7 @@ PanelWindow {
                 height: 60
                 radius: parent.radius
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                    GradientStop { position: 0.0; color: Theme.inkP(0.05) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -157,13 +157,13 @@ PanelWindow {
                         spacing: 9
                         Rectangle {
                             width: 28; height: 28; radius: 9
-                            color: Qt.rgba(Theme.netFg.r, Theme.netFg.g, Theme.netFg.b, 0.16)
+                            color: Qt.rgba(Theme.panel.netFg.r, Theme.panel.netFg.g, Theme.panel.netFg.b, 0.16)
                             anchors.verticalCenter: parent.verticalCenter
                             Text {
                                 anchors.centerIn: parent
                                 text: "\u{f0928}"
                                 font.family: Theme.iconFont; font.pixelSize: 15
-                                color: Theme.netFg
+                                color: Theme.panel.netFg
                             }
                         }
                         Column {
@@ -171,12 +171,12 @@ PanelWindow {
                             Text {
                                 text: "Wi-Fi"
                                 font.family: Theme.font; font.pixelSize: 15; font.bold: true
-                                color: "white"
+                                color: Theme.panel.text
                             }
                             Text {
                                 text: Net.wifiEnabled ? (Net.connected ? Net.ssid : "Not connected") : "Off"
                                 font.family: Theme.font; font.pixelSize: 10
-                                color: Qt.rgba(1,1,1,0.45)
+                                color: Theme.inkP(0.45)
                             }
                         }
                     }
@@ -185,10 +185,10 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.right: parent.right
                         width: 44; height: 25; radius: 13
-                        color: Net.wifiEnabled ? Theme.netFg : Qt.rgba(1,1,1,0.18)
+                        color: Net.wifiEnabled ? Theme.panel.netFg : Theme.inkP(0.18)
                         Behavior on color { ColorAnimation { duration: 150 } }
                         Rectangle {
-                            width: 19; height: 19; radius: 10; color: "white"
+                            width: 19; height: 19; radius: 10; color: Theme.panel.text
                             anchors.verticalCenter: parent.verticalCenter
                             x: Net.wifiEnabled ? parent.width - width - 3 : 3
                             Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -204,11 +204,11 @@ PanelWindow {
                     height: 56
                     radius: 14
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20) }
-                        GradientStop { position: 1.0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.09) }
+                        GradientStop { position: 0.0; color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.20) }
+                        GradientStop { position: 1.0; color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.09) }
                     }
                     border.width: 1
-                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42)
+                    border.color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.42)
 
                     Row {
                         anchors.left: parent.left; anchors.leftMargin: 13
@@ -217,12 +217,12 @@ PanelWindow {
                         Rectangle {
                             width: 34; height: 34; radius: 11
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                            color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.18)
                             Text {
                                 anchors.centerIn: parent
                                 text: "\u{f0200}"          // ethernet
                                 font.family: Theme.iconFont; font.pixelSize: 18
-                                color: Theme.accent
+                                color: Theme.panel.accent
                             }
                         }
                         Column {
@@ -231,12 +231,12 @@ PanelWindow {
                             Text {
                                 text: "Ethernet"
                                 font.family: Theme.font; font.pixelSize: 14; font.bold: true
-                                color: "white"
+                                color: Theme.panel.text
                             }
                             Text {
                                 text: "Connected" + (Net.ethIp ? "  ·  " + Net.ethIp : "")
                                 font.family: Theme.font; font.pixelSize: 10
-                                color: Qt.rgba(1, 1, 1, 0.6)
+                                color: Theme.inkP(0.6)
                                 elide: Text.ElideRight
                                 width: 180
                             }
@@ -247,14 +247,14 @@ PanelWindow {
                         anchors.right: parent.right; anchors.rightMargin: 13
                         anchors.verticalCenter: parent.verticalCenter
                         width: wiredTag.implicitWidth + 16; height: 22; radius: 11
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
+                        color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.20)
                         Text {
                             id: wiredTag
                             anchors.centerIn: parent
                             text: "WIRED"
                             font.family: Theme.font; font.pixelSize: 9; font.bold: true
                             font.letterSpacing: 1
-                            color: Theme.accent
+                            color: Theme.panel.accent
                         }
                     }
                 }
@@ -266,11 +266,11 @@ PanelWindow {
                     height: visible ? 56 : 0
                     radius: 14
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(Theme.netFg.r, Theme.netFg.g, Theme.netFg.b, 0.22) }
-                        GradientStop { position: 1.0; color: Qt.rgba(Theme.netFg.r, Theme.netFg.g, Theme.netFg.b, 0.10) }
+                        GradientStop { position: 0.0; color: Qt.rgba(Theme.panel.netFg.r, Theme.panel.netFg.g, Theme.panel.netFg.b, 0.22) }
+                        GradientStop { position: 1.0; color: Qt.rgba(Theme.panel.netFg.r, Theme.panel.netFg.g, Theme.panel.netFg.b, 0.10) }
                     }
                     border.width: 1
-                    border.color: Qt.rgba(Theme.netFg.r, Theme.netFg.g, Theme.netFg.b, 0.45)
+                    border.color: Qt.rgba(Theme.panel.netFg.r, Theme.panel.netFg.g, Theme.panel.netFg.b, 0.45)
 
                     Row {
                         anchors.left: parent.left; anchors.leftMargin: 13
@@ -279,7 +279,7 @@ PanelWindow {
                         Text {
                             text: netPop.sigIcon(Net.signalStrength)
                             font.family: Theme.iconFont; font.pixelSize: 22
-                            color: Theme.netFg
+                            color: Theme.panel.netFg
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Column {
@@ -288,12 +288,12 @@ PanelWindow {
                             Text {
                                 text: Net.ssid
                                 font.family: Theme.font; font.pixelSize: 14; font.bold: true
-                                color: "white"
+                                color: Theme.panel.text
                             }
                             Text {
                                 text: "Connected" + (Net.ipAddr ? "  ·  " + Net.ipAddr : "")
                                 font.family: Theme.font; font.pixelSize: 10
-                                color: Qt.rgba(1,1,1,0.6)
+                                color: Theme.inkP(0.6)
                             }
                         }
                     }
@@ -302,8 +302,8 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 7
                         Rectangle {
-                            width: 30; height: 30; radius: 15; color: Qt.rgba(1,1,1,0.12)
-                            Text { anchors.centerIn: parent; text: "\u{f05aa}"; font.family: Theme.iconFont; font.pixelSize: 14; color: "white" }
+                            width: 30; height: 30; radius: 15; color: Theme.inkP(0.12)
+                            Text { anchors.centerIn: parent; text: "\u{f05aa}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.panel.text }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Net.disconnect() }
                         }
                         Rectangle {
@@ -320,16 +320,16 @@ PanelWindow {
                     visible: netPop.typing
                     height: visible ? 46 : 0
                     radius: 13
-                    color: Qt.rgba(1,1,1,0.08)
+                    color: Theme.inkP(0.08)
                     border.width: 1
-                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.65)
+                    border.color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.65)
                     Row {
                         anchors.fill: parent
                         anchors.leftMargin: 13; anchors.rightMargin: 8
                         spacing: 9
                         Text {
                             text: "\u{f033e}"
-                            font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.accent
+                            font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.panel.accent
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         TextField {
@@ -338,7 +338,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             placeholderText: "Password for " + netPop.pwTarget
                             echoMode: TextInput.Password
-                            color: "white"
+                            color: Theme.panel.text
                             font.family: Theme.font; font.pixelSize: 13
                             background: Item {}
                             onAccepted: netPop.submitPassword()
@@ -347,7 +347,7 @@ PanelWindow {
                         Rectangle {
                             width: 58; height: 32; radius: 10
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.accent
+                            color: Theme.panel.accent
                             Text { anchors.centerIn: parent; text: "Join"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "#06121c" }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: netPop.submitPassword() }
                         }
@@ -359,7 +359,7 @@ PanelWindow {
                     text: "NETWORKS"
                     font.family: Theme.font; font.pixelSize: 10; font.bold: true
                     font.letterSpacing: 1.2
-                    color: Qt.rgba(1,1,1,0.35)
+                    color: Theme.inkP(0.35)
                 }
 
                 // ---------- list ----------
@@ -379,7 +379,7 @@ PanelWindow {
                         height: modelData.active ? 0 : 44
                         visible: !modelData.active
                         radius: 11
-                        color: rowHover.hovered ? Qt.rgba(1,1,1,0.08) : "transparent"
+                        color: rowHover.hovered ? Theme.inkP(0.08) : "transparent"
                         HoverHandler { id: rowHover }
 
                         Row {
@@ -389,13 +389,13 @@ PanelWindow {
                             Text {
                                 text: netPop.sigIcon(modelData.signal)
                                 font.family: Theme.iconFont; font.pixelSize: 18
-                                color: Qt.rgba(1,1,1,0.85)
+                                color: Theme.inkP(0.85)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 text: modelData.ssid
                                 font.family: Theme.font; font.pixelSize: 13
-                                color: "white"
+                                color: Theme.panel.text
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -407,14 +407,14 @@ PanelWindow {
                                 visible: Net.isKnown(modelData.ssid)
                                 text: "saved"
                                 font.family: Theme.font; font.pixelSize: 10
-                                color: Qt.rgba(1,1,1,0.4)
+                                color: Theme.inkP(0.4)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 visible: modelData.secure
                                 text: "\u{f033e}"
                                 font.family: Theme.iconFont; font.pixelSize: 12
-                                color: Qt.rgba(1,1,1,0.4)
+                                color: Theme.inkP(0.4)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -438,7 +438,7 @@ PanelWindow {
                               : Net.scanning ? "Scanning…"
                               : Net.networks.length + " networks found"
                         font.family: Theme.font; font.pixelSize: 11
-                        color: Net.lastError.length ? "#e35b5b" : Qt.rgba(1,1,1,0.45)
+                        color: Net.lastError.length ? "#e35b5b" : Theme.inkP(0.45)
                     }
                     // Rescan — a real tappable chip, padded off the right edge
                     Rectangle {
@@ -448,7 +448,7 @@ PanelWindow {
                         height: 26
                         width: rescanRow.implicitWidth + 18
                         radius: 13
-                        color: rescanHover.hovered ? Qt.rgba(1,1,1,0.12) : Qt.rgba(1,1,1,0.05)
+                        color: rescanHover.hovered ? Theme.inkP(0.12) : Theme.inkP(0.05)
                         HoverHandler { id: rescanHover }
                         Row {
                             id: rescanRow
@@ -457,7 +457,7 @@ PanelWindow {
                             Text {
                                 text: "\u{f0450}"
                                 font.family: Theme.iconFont; font.pixelSize: 12
-                                color: Qt.rgba(1,1,1,0.8)
+                                color: Theme.inkP(0.8)
                                 anchors.verticalCenter: parent.verticalCenter
                                 RotationAnimation on rotation {
                                     running: Net.scanning; loops: Animation.Infinite
@@ -467,7 +467,7 @@ PanelWindow {
                             Text {
                                 text: "Rescan"
                                 font.family: Theme.font; font.pixelSize: 11
-                                color: Qt.rgba(1,1,1,0.8)
+                                color: Theme.inkP(0.8)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }

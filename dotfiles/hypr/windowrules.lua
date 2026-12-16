@@ -19,8 +19,6 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name   = "waybar-geometry",
-    match  = { class = "^(Waybar)$" },
     float  = true,
     center = true,
     size   = "900 300",

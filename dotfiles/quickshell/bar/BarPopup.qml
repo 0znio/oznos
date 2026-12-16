@@ -57,11 +57,11 @@ PopupWindow {
         Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.popupBg }
-            GradientStop { position: 1.0; color: Theme.popupBg2 }
+            GradientStop { position: 0.0; color: Theme.bar.popupBg }
+            GradientStop { position: 1.0; color: Theme.bar.popupBg2 }
         }
         border.width: 1
-        border.color: Theme.popupBorder
+        border.color: Theme.bar.popupBorder
 
         HoverHandler { id: cardHover }
 
@@ -71,7 +71,7 @@ PopupWindow {
             height: parent.height / 2
             radius: parent.radius
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                GradientStop { position: 0.0; color: Theme.inkB(0.05) }
                 GradientStop { position: 1.0; color: "transparent" }
             }
         }

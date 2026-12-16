@@ -466,6 +466,26 @@ enable_services() {
     # and on login by the exec-once entries in hyprland.conf — nothing to enable here.
 }
 
+# ── theme ────────────────────────────────────────────────────────────────────
+# The shell reads its palette straight from settings.json, but hyprlock, the
+# Hyprland border colours, kitty and the GTK/Qt toolkits each own a config file
+# that has to be written. Without this a fresh install has a themed bar sitting
+# on top of default-grey application windows, which is exactly the mismatch the
+# theme system exists to remove.
+#
+# It also runs on every later theme change, from Settings → Themes.
+apply_theme() {
+    step "Theme"
+    local script="$HOME/.config/hypr/scripts/theme-export.py"
+    if [ ! -f "$script" ]; then
+        warn "theme-export.py not found — skipping"
+        return 0
+    fi
+    # No session is running during install, so nothing to reload or signal.
+    sx "OZNOS_THEME_NO_APPLY=1 python3 '$script'"
+    ok "exported the default theme to hyprlock, Hyprland, kitty, GTK and Qt"
+}
+
 # ── zsh as the login shell ───────────────────────────────────────────────────
 # Installs zsh if missing and switches your login shell over from whatever base
 # shell you're on (bash/fish/…). The cleaned .zshrc + theme were placed by
@@ -522,6 +542,7 @@ main() {
     deploy_wallpapers
     configure_nvidia_env
     patch_keybindings
+    apply_theme
     enable_services
     setup_zsh
     finish

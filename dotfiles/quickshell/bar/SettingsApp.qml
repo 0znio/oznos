@@ -19,7 +19,118 @@ PanelWindow {
     id: w
 
     property bool open: false
+    property string query: ""
+
+    // Search index. Hand-maintained rather than scraped from the pages: the
+    // controls are plain QML with no shared metadata to walk, and the useful
+    // search terms are the ones nobody put in a label — "dpms" for screen-off,
+    // "wallpaper" for the lock background, "font" for typography.
+    readonly property var searchIndex: [
+        { s: 0, name: "Bar layout",          hint: "Spread, island or vertical sidebar", k: "position edge top bottom island spread vertical" },
+        { s: 0, name: "Workspaces",          hint: "How many the bar shows",             k: "count number" },
+        { s: 0, name: "Arrange modules",     hint: "Drag modules between zones",         k: "move hide reorder clock taskbar tray battery logo gear power" },
+        { s: 1, name: "Theme",               hint: "14 palettes, applied everywhere",    k: "dark light catppuccin gruvbox nord dracula tokyo everforest rose pine decay monochrome" },
+        { s: 1, name: "Per-surface themes",  hint: "Different theme per surface",        k: "bar panel settings lock notification terminal kitty" },
+        { s: 1, name: "Window borders",      hint: "Focused and unfocused colour, size", k: "border frame focus thickness hyprland" },
+        { s: 2, name: "Palette",             hint: "Override any colour by hand",        k: "colour color accent hue surface text module workspace terminal selection cursor" },
+        { s: 3, name: "Font",                hint: "Family and size",                    k: "typography typeface text size" },
+        { s: 4, name: "Lock timeout",        hint: "Idle time before locking",           k: "idle hypridle minutes away" },
+        { s: 4, name: "Screen off",          hint: "Blank the display when idle",        k: "dpms display sleep blank monitor" },
+        { s: 4, name: "Suspend",             hint: "Sleep the machine when idle",        k: "idle suspend sleep power" },
+        { s: 4, name: "Media aware",         hint: "Stay awake while media plays",       k: "video playing inhibit" },
+        { s: 5, name: "Lock wallpaper",      hint: "Background and blur on hyprlock",    k: "lockscreen image blur background" },
+        { s: 6, name: "AI providers",        hint: "Ollama, OpenAI, Anthropic keys",     k: "llm model api key chat assistant" },
+        { s: 6, name: "Web search",          hint: "Search provider for the assistant",  k: "tavily serper brave firecrawl" },
+        { s: 6, name: "Tool permissions",    hint: "Manual or automatic tool runs",      k: "auto approve shell commands" },
+        { s: 7, name: "Memory",              hint: "What the assistant remembers",       k: "recall embeddings facts store" },
+        { s: 8, name: "Default apps",        hint: "Terminal, browser, file manager",    k: "keybind launch editor" }
+    ]
+
+    function searchResults() {
+        var q = query.trim().toLowerCase()
+        if (!q.length) return []
+        var out = []
+        for (var i = 0; i < searchIndex.length; i++) {
+            var e = searchIndex[i]
+            var hay = (e.name + " " + e.hint + " " + e.k + " "
+                       + sections[e.s].name + " " + sections[e.s].group).toLowerCase()
+            if (hay.indexOf(q) !== -1) out.push(e)
+        }
+        return out
+    }
     property int section: 0   // index into `sections` below
+
+    // The seventeen semantic slots, in the order they compose: surfaces first
+    // (back to front), then the foreground ramp, then the hues. `head` entries
+    // are group labels, not colours.
+    readonly property var paletteSlots: [
+        { head: "Surfaces" },
+        { slot: "base",    label: "Background" },
+        { slot: "mantle",  label: "Deep background" },
+        { slot: "surface", label: "Panels & pills" },
+        { slot: "overlay", label: "Borders & dividers" },
+        { head: "Text" },
+        { slot: "text",    label: "Primary" },
+        { slot: "subtext", label: "Secondary" },
+        { slot: "muted",   label: "Muted" },
+        // Both are derived rather than taken from a slot — active text is a
+        // computed contrast against whatever the active-workspace background
+        // ended up being, inactive text follows `subtext` — so neither could be
+        // reached by editing a palette slot.
+        { slot: "wsActiveFg",   label: "Workspace \u00b7 active text" },
+        { slot: "wsInactiveFg", label: "Workspace \u00b7 inactive text" },
+        { head: "Accent" },
+        { slot: "accent",  label: "Accent" },
+        { head: "Hues" },
+        { slot: "red",     label: "Red \u00b7 power, errors" },
+        { slot: "green",   label: "Green \u00b7 clock, battery" },
+        { slot: "yellow",  label: "Yellow \u00b7 volume" },
+        { slot: "blue",    label: "Blue \u00b7 bluetooth, taskbar" },
+        { slot: "magenta", label: "Magenta \u00b7 keybinds" },
+        { slot: "cyan",    label: "Cyan \u00b7 wi-fi" },
+        { slot: "orange",  label: "Orange \u00b7 brightness" },
+        // Each module defaults to one of the hues above, but eleven modules
+        // share seven hues — so pinning a module here is the only way to move
+        // it on its own. Set one and it stops following its hue entirely.
+        { head: "Modules" },
+        { slot: "clockFg",   label: "Clock" },
+        { slot: "battFg",    label: "Battery" },
+        { slot: "wifiFg",    label: "Wi-Fi" },
+        { slot: "btFg",      label: "Bluetooth" },
+        { slot: "hotspotFg", label: "Hotspot" },
+        { slot: "volFg",     label: "Volume" },
+        { slot: "brightFg",  label: "Brightness" },
+        { slot: "powerFg",   label: "Power" },
+        { slot: "taskFg",    label: "Taskbar" },
+        { slot: "netFg",     label: "Keybind accent" },
+        { slot: "logoFg",    label: "Logo" },
+        { slot: "wsActive",   label: "Workspace \u00b7 active" },
+        { slot: "wsInactive", label: "Workspace \u00b7 inactive" },
+        // kitty only. Deliberately neutral by default — tying the terminal's
+        // highlight to the bar accent recoloured it without anyone asking.
+        { head: "Terminal" },
+        { slot: "termSelectionBg", label: "Selection background" },
+        { slot: "termSelectionFg", label: "Selection text" },
+        { slot: "termCursor",      label: "Cursor" }
+    ]
+
+    // What a slot falls back to when it is not pinned. Palette slots come
+    // straight from the theme; module slots have to be derived, or the picker
+    // would open on black for every one of them.
+    function slotDefault(slot) {
+        var t = Themes.byId(Settings.theme)
+        if (t[slot] !== undefined) return t[slot]
+        var d = Theme.derive(t)
+        return d[slot] !== undefined ? String(d[slot]) : "#000000"
+    }
+
+    // How many slots the user has pinned by hand, for the "N overridden" hint.
+    readonly property int overrideCount: {
+        var o = Settings.paletteOverrides || ({})
+        var n = 0
+        for (var k in o) if (o[k]) n++
+        return n
+    }
     readonly property color ink: Qt.rgba(0.07, 0.07, 0.09, 1)
 
     // Grouped so the sidebar reads as four concerns rather than eight loose tabs.
@@ -28,7 +139,8 @@ PanelWindow {
     // and what is on it) and are now one section.
     readonly property var sections: [
         { group: "The bar",   name: "Bar",          glyph: "\u{f0578}" },
-        { group: "The bar",   name: "Colours",      glyph: "\u{f03d8}" },
+        { group: "The bar",   name: "Themes",       glyph: "\u{f03d8}" },
+        { group: "The bar",   name: "Palette",      glyph: "\u{f0e70}" },
         { group: "The bar",   name: "Typography",   glyph: "\u{f0278}" },
         { group: "Desktop",   name: "Idle & Sleep", glyph: "\u{f04b2}" },
         { group: "Desktop",   name: "Lock Screen",  glyph: "\u{f033e}" },
@@ -39,9 +151,12 @@ PanelWindow {
 
     // jump straight to a section by key (used by the sidebar's AI tab "Open Settings")
     function goSection(key) {
-        var map = { "bar": 0, "arrange": 0, "layout": 0, "colours": 1, "typography": 2,
-                    "idle": 3, "sleep": 3, "lock": 4, "lockscreen": 4,
-                    "ai": 5, "memory": 6, "apps": 7, "defaultapps": 7 }
+        var map = { "bar": 0, "arrange": 0, "layout": 0,
+                    "themes": 1, "theme": 1,
+                    "palette": 2, "colours": 2, "colors": 2,
+                    "typography": 3,
+                    "idle": 4, "sleep": 4, "lock": 5, "lockscreen": 5,
+                    "ai": 6, "memory": 7, "apps": 8, "defaultapps": 8 }
         if (map[key] !== undefined) w.section = map[key]
     }
 
@@ -139,8 +254,8 @@ PanelWindow {
     Component.onCompleted: aiLoad()
     // refresh per-tab data whenever a tab is shown
     onSectionChanged: {
-        if (w.section === 6) AiService.listMemories()
-        else if (w.section === 7) w.detectApps()
+        if (w.section === 7) AiService.listMemories()
+        else if (w.section === 8) w.detectApps()
     }
     Connections {
         target: Settings
@@ -171,6 +286,30 @@ PanelWindow {
     ]
 
     function setColor(key, hex) { Settings[key] = hex; Settings.save() }
+
+    // Quickshell repaints itself from Theme bindings, but hyprlock, Hyprland's
+    // window borders, kitty and the GTK/Qt toolkits each read their own files.
+    // theme-export.py regenerates all of them from settings.json, so one theme
+    // choice reaches the whole desktop instead of stopping at the shell.
+    // Debounced on purpose. Settings.save() writes settings.json asynchronously,
+    // so firing the exporter in the same tick had it read the PREVIOUS file and
+    // regenerate the old colours — the border pickers appeared to do nothing.
+    // The delay also coalesces the stream of changes a colour picker emits while
+    // you drag, instead of spawning an exporter per frame.
+    function applyTheme() { themeApplyTimer.restart() }
+
+    Timer {
+        id: themeApplyTimer
+        interval: 260
+        onTriggered: themeExport.running = true
+    }
+
+    Process {
+        id: themeExport
+        command: ["python3", Quickshell.env("HOME")
+                        + "/.config/hypr/scripts/theme-export.py"]
+    }
+
     function setInt(key, v)     { Settings[key] = v;   Settings.save() }
     function setVal(key, v)     { Settings[key] = v;   Settings.save() }
 
@@ -330,11 +469,11 @@ PanelWindow {
         height: 38
         radius: 11
         readonly property bool dragging: w.dragKey === mkey
-        color: dragging ? Qt.rgba(1, 1, 1, 0.05)
-               : chipMa.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(1, 1, 1, 0.08)
+        color: dragging ? Theme.inkS(0.05)
+               : chipMa.containsMouse ? Theme.inkS(0.15) : Theme.inkS(0.08)
         border.width: 1
-        border.color: chipMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-                                           : Qt.rgba(1, 1, 1, 0.12)
+        border.color: chipMa.containsMouse ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.55)
+                                           : Theme.inkS(0.12)
         opacity: dragging ? 0.35 : 1
         scale: chipMa.containsMouse && !dragging ? 1.04 : 1.0
         Behavior on color { ColorAnimation { duration: 110 } }
@@ -347,17 +486,17 @@ PanelWindow {
             Grid {   // grip dots
                 anchors.verticalCenter: parent.verticalCenter
                 columns: 2; rowSpacing: 3; columnSpacing: 3
-                Repeater { model: 6; Rectangle { width: 3; height: 3; radius: 1.5; color: Qt.rgba(1, 1, 1, 0.32) } }
+                Repeater { model: 6; Rectangle { width: 3; height: 3; radius: 1.5; color: Theme.inkS(0.32) } }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: chip.meta.glyph
-                font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.accent
+                font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.set.accent
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: chip.meta.name
-                font.family: Theme.font; font.pixelSize: 13; color: "white"
+                font.family: Theme.font; font.pixelSize: 13; color: Theme.set.text
             }
         }
         MouseArea {
@@ -389,10 +528,10 @@ PanelWindow {
         readonly property bool targeted: w.dragKey !== "" && w.hoverZone === zone
         implicitHeight: Math.max(68, laneFlow.implicitHeight + 42)
         radius: 15
-        color: targeted ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.13)
-               : (isHidden ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(1, 1, 1, 0.05))
+        color: targeted ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.13)
+               : (isHidden ? Theme.inkS(0.02) : Theme.inkS(0.05))
         border.width: targeted ? 2 : 1
-        border.color: targeted ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+        border.color: targeted ? Theme.set.accent : Theme.inkS(0.08)
         Behavior on color { ColorAnimation { duration: 110 } }
 
         Component.onCompleted: w.registerLane(lane.zone, lane, laneFlow)
@@ -405,13 +544,13 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: lane.isHidden ? "\u{f0209}" : "\u{f0176}"   // eye-off / drag-grid
                 font.family: Theme.iconFont; font.pixelSize: 12
-                color: lane.targeted ? Theme.accent : Qt.rgba(1, 1, 1, 0.35)
+                color: lane.targeted ? Theme.set.accent : Theme.inkS(0.35)
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: w.zoneLabel(lane.zone).toUpperCase()
                 font.family: Theme.font; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1.5
-                color: lane.targeted ? Theme.accent : Qt.rgba(1, 1, 1, 0.4)
+                color: lane.targeted ? Theme.set.accent : Theme.inkS(0.4)
             }
         }
         Text {
@@ -419,7 +558,7 @@ PanelWindow {
             visible: lane.keys.length === 0
             text: lane.isHidden ? "Nothing hidden" : (lane.targeted ? "Release to drop" : "Drop modules here")
             font.family: Theme.font; font.pixelSize: 12
-            color: lane.targeted ? Theme.accent : Qt.rgba(1, 1, 1, 0.28)
+            color: lane.targeted ? Theme.set.accent : Theme.inkS(0.28)
         }
         Flow {
             id: laneFlow
@@ -475,8 +614,8 @@ PanelWindow {
         if (open) {
             closeTimer.stop(); w.visible = true; focusTimer.restart()
             w.arrangeOrient = Theme.vertical ? "v" : "h"
-            if (w.section === 6) AiService.listMemories()
-            else if (w.section === 7) w.detectApps()
+            if (w.section === 7) AiService.listMemories()
+            else if (w.section === 8) w.detectApps()
         }
         else closeTimer.restart()
     }
@@ -517,10 +656,10 @@ PanelWindow {
                 anchors.fill: parent
                 radius: 26
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.popupBg }
-                    GradientStop { position: 1.0; color: Theme.popupBg2 }
+                    GradientStop { position: 0.0; color: Theme.set.popupBg }
+                    GradientStop { position: 1.0; color: Theme.set.popupBg2 }
                 }
-                border.width: 1; border.color: Theme.popupBorder
+                border.width: 1; border.color: Theme.set.popupBorder
                 MouseArea { anchors.fill: parent }
 
                 // ---------------- nav rail ----------------
@@ -543,7 +682,7 @@ PanelWindow {
                                 spacing: 10
                                 Rectangle {
                                     width: 34; height: 34; radius: 10
-                                    color: Theme.accent
+                                    color: Theme.set.accent
                                     anchors.verticalCenter: parent.verticalCenter
                                     Text {
                                         anchors.centerIn: parent
@@ -558,12 +697,12 @@ PanelWindow {
                                     Text {
                                         text: "Settings"
                                         font.family: Theme.font; font.pixelSize: 16; font.bold: true
-                                        color: "white"
+                                        color: Theme.set.text
                                     }
                                     Text {
                                         text: "Bar & system"
                                         font.family: Theme.font; font.pixelSize: 11
-                                        color: Qt.rgba(1, 1, 1, 0.45)
+                                        color: Theme.inkS(0.45)
                                     }
                                 }
                             }
@@ -571,8 +710,124 @@ PanelWindow {
 
                         Item { width: 1; height: 8 }
 
+                        // ---- search ----
+                        Rectangle {
+                            width: parent.width
+                            height: 34
+                            radius: 9
+                            color: Theme.inkS(0.06)
+                            border.width: 1
+                            border.color: searchInput.activeFocus
+                                        ? Theme.alpha(Theme.set.accent, 0.5) : Theme.inkS(0.07)
+
+                            Text {
+                                id: searchGlyph
+                                anchors.left: parent.left; anchors.leftMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "\u{f0349}"
+                                font.family: Theme.iconFont; font.pixelSize: 13
+                                color: Theme.inkS(0.4)
+                            }
+                            TextInput {
+                                id: searchInput
+                                anchors.left: searchGlyph.right; anchors.leftMargin: 8
+                                anchors.right: clearGlyph.left; anchors.rightMargin: 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: w.query
+                                onTextChanged: w.query = text
+                                font.family: Theme.font; font.pixelSize: 12
+                                color: Theme.set.text
+                                selectionColor: Theme.alpha(Theme.set.accent, 0.35)
+                                selectedTextColor: Theme.set.text
+                                clip: true
+                                // Escape gets you out without reaching for the mouse.
+                                Keys.onEscapePressed: { w.query = ""; focus = false }
+                                Text {
+                                    anchors.fill: parent
+                                    verticalAlignment: Text.AlignVCenter
+                                    visible: searchInput.text.length === 0
+                                    text: "Search settings"
+                                    font: searchInput.font
+                                    color: Theme.inkS(0.32)
+                                }
+                            }
+                            Text {
+                                id: clearGlyph
+                                anchors.right: parent.right; anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: w.query.length > 0
+                                text: "\u{f0156}"
+                                font.family: Theme.iconFont; font.pixelSize: 12
+                                color: clrQ.containsMouse ? Theme.set.text : Theme.inkS(0.4)
+                                MouseArea {
+                                    id: clrQ
+                                    anchors.fill: parent; anchors.margins: -5
+                                    hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: w.query = ""
+                                }
+                            }
+                        }
+
+                        Item { width: 1; height: 6 }
+
+                        // ---- search results (replace the nav while searching) ----
+                        Column {
+                            width: parent.width
+                            visible: w.query.length > 0
+                            spacing: 2
+
+                            Text {
+                                visible: w.searchResults().length === 0
+                                text: "  No matches"
+                                font.family: Theme.font; font.pixelSize: 12
+                                color: Theme.inkS(0.35)
+                                topPadding: 8
+                            }
+
+                            Repeater {
+                                model: w.searchResults()
+                                Rectangle {
+                                    width: parent.width
+                                    height: 44
+                                    radius: 9
+                                    color: resMa.containsMouse ? Theme.inkS(0.10) : "transparent"
+
+                                    Column {
+                                        anchors.left: parent.left; anchors.leftMargin: 12
+                                        anchors.right: parent.right; anchors.rightMargin: 10
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 1
+                                        Text {
+                                            width: parent.width
+                                            text: modelData.name
+                                            elide: Text.ElideRight
+                                            font.family: Theme.font; font.pixelSize: 12
+                                            font.bold: true
+                                            color: Theme.set.text
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            // The page it lives on, so the jump is not a surprise.
+                                            text: w.sections[modelData.s].name + " \u00b7 " + modelData.hint
+                                            elide: Text.ElideRight
+                                            font.family: Theme.font; font.pixelSize: 10
+                                            color: Theme.inkS(0.42)
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: resMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: { w.section = modelData.s; w.query = "" }
+                                    }
+                                }
+                            }
+                        }
+
                         Repeater {
-                            model: w.sections
+                            model: w.query.length > 0 ? [] : w.sections
                             Column {
                                 required property var modelData
                                 required property int index
@@ -595,14 +850,14 @@ PanelWindow {
                                         text: modelData.group.toUpperCase()
                                         font.family: Theme.font; font.pixelSize: 10
                                         font.bold: true; font.letterSpacing: 0.9
-                                        color: Qt.rgba(1, 1, 1, 0.30)
+                                        color: Theme.inkS(0.30)
                                     }
                                 }
 
                             Rectangle {
                                 width: parent.width; height: 42; radius: 12
-                                color: sel ? Qt.rgba(1, 1, 1, 0.1)
-                                       : navHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                                color: sel ? Theme.inkS(0.1)
+                                       : navHover.hovered ? Theme.inkS(0.05) : "transparent"
                                 Behavior on color { ColorAnimation { duration: 110 } }
                                 Row {
                                     anchors.fill: parent
@@ -612,14 +867,14 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.glyph
                                         font.family: Theme.iconFont; font.pixelSize: 16
-                                        color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.7)
+                                        color: sel ? Theme.set.accent : Theme.inkS(0.7)
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.name
                                         font.family: Theme.font; font.pixelSize: 14
                                         font.bold: sel
-                                        color: sel ? "white" : Qt.rgba(1, 1, 1, 0.7)
+                                        color: sel ? Theme.set.text : Theme.inkS(0.7)
                                     }
                                 }
                                 HoverHandler { id: navHover }
@@ -639,7 +894,7 @@ PanelWindow {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                         anchors.margins: 18
                         height: 36; radius: 11
-                        color: resetHover.hovered ? Qt.rgba(1, 0.42, 0.36, 0.16) : Qt.rgba(1, 1, 1, 0.05)
+                        color: resetHover.hovered ? Qt.rgba(1, 0.42, 0.36, 0.16) : Theme.inkS(0.05)
                         border.width: 1; border.color: Qt.rgba(1, 0.42, 0.36, 0.3)
                         Row {
                             anchors.centerIn: parent
@@ -680,17 +935,17 @@ PanelWindow {
                             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                             text: w.sections[w.section].name
                             font.family: Theme.font; font.pixelSize: 22; font.bold: true
-                            color: "white"
+                            color: Theme.set.text
                         }
                         Rectangle {
                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                             width: 32; height: 32; radius: 16
-                            color: closeHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                            color: closeHover.hovered ? Theme.inkS(0.12) : Theme.inkS(0.05)
                             Text {
                                 anchors.centerIn: parent
                                 text: "\u{f0156}"
                                 font.family: Theme.iconFont; font.pixelSize: 16
-                                color: "white"
+                                color: Theme.set.text
                             }
                             HoverHandler { id: closeHover }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.open = false }
@@ -706,11 +961,12 @@ PanelWindow {
                         ScrollBar.vertical: SlimScrollBar { id: paneScroll }
                         readonly property var activeCol: w.section === 0 ? arrangeCol
                                                        : w.section === 1 ? colorsCol
-                                                       : w.section === 2 ? typoCol
-                                                       : w.section === 3 ? idleCol
-                                                       : w.section === 4 ? lockCol
-                                                       : w.section === 5 ? aiCol
-                                                       : w.section === 6 ? memCol : appsCol
+                                                       : w.section === 3 ? typoCol
+                                                       : w.section === 4 ? idleCol
+                                                       : w.section === 5 ? lockCol
+                                                       : w.section === 2 ? paletteCol
+                                                       : w.section === 6 ? aiCol
+                                                       : w.section === 7 ? memCol : appsCol
 
                         // ===================== ARRANGE =====================
                         Column {
@@ -723,7 +979,7 @@ PanelWindow {
                                 width: parent.width; wrapMode: Text.WordWrap
                                 text: "Everything about the bar itself — its shape and position, how many workspaces it shows, and which modules sit where. Drag a module by its handle to move it between zones; drop it on Hidden to remove it. All of it applies live."
                                 font.family: Theme.font; font.pixelSize: 13; lineHeight: 1.25
-                                color: Qt.rgba(1, 1, 1, 0.5)
+                                color: Theme.inkS(0.5)
                             }
 
                             // ---- which bar + position, on one line ----
@@ -742,7 +998,7 @@ PanelWindow {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "Edge"
-                                        font.family: Theme.font; font.pixelSize: 12; color: Qt.rgba(1, 1, 1, 0.45)
+                                        font.family: Theme.font; font.pixelSize: 12; color: Theme.inkS(0.45)
                                     }
                                     PosBtn { label: "Top";    pos: "top" }
                                     PosBtn { label: "Bottom"; pos: "bottom" }
@@ -789,7 +1045,7 @@ PanelWindow {
                                     anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                                     width: 150; text: "Opens on"
                                     font.family: Theme.font; font.pixelSize: 13
-                                    color: Qt.rgba(1, 1, 1, 0.82)
+                                    color: Theme.inkS(0.82)
                                 }
                                 Row {
                                     anchors.left: parent.left; anchors.leftMargin: 158
@@ -816,43 +1072,269 @@ PanelWindow {
                             BarPreview { width: parent.width }
                         }
 
-                        // ===================== COLOURS =====================
+                        // ===================== THEMES =====================
+                        // Replaces the old eighteen-swatch Colours page. Those
+                        // swatches were the only way to recolour anything, which
+                        // meant every module had to be set by hand and nothing
+                        // outside the bar changed at all. A theme now supplies
+                        // all of it, and one pinned accent covers the single
+                        // colour people actually want to choose themselves.
                         Column {
                             id: colorsCol
                             width: pane.width - paneScroll.gutter
                             visible: w.section === 1
                             spacing: 4
 
-                            SubHead { text: "Workspaces" }
-                            ColorField { label: "Active";          value: Settings.wsActive;     onEdited: w.setColor("wsActive", hex) }
-                            ColorField { label: "Active text";     value: Settings.wsActiveFg;   onEdited: w.setColor("wsActiveFg", hex) }
-                            ColorField { label: "Inactive";        value: Settings.wsInactive;   onEdited: w.setColor("wsInactive", hex) }
-                            ColorField { label: "Inactive text";   value: Settings.wsInactiveFg; onEdited: w.setColor("wsInactiveFg", hex) }
-                            ColorField { label: "Hover";           value: Settings.wsHoverBg;    onEdited: w.setColor("wsHoverBg", hex) }
+                            SubHead { text: "System theme" }
+                            Text {
+                                width: parent.width
+                                text: "Applies everywhere — bar, panels, settings, lock screen and notifications."
+                                wrapMode: Text.WordWrap
+                                font.family: Theme.font; font.pixelSize: 11
+                                color: Theme.inkS(0.42)
+                                bottomPadding: 8
+                            }
 
-                            SubHead { text: "Modules" }
-                            ColorField { label: "Clock";           value: Settings.clockFg;      onEdited: w.setColor("clockFg", hex) }
-                            ColorField { label: "Wi-Fi";           value: Settings.wifiFg;       onEdited: w.setColor("wifiFg", hex) }
-                            ColorField { label: "Bluetooth";       value: Settings.btFg;         onEdited: w.setColor("btFg", hex) }
-                            ColorField { label: "Hotspot";         value: Settings.hotspotFg;    onEdited: w.setColor("hotspotFg", hex) }
-                            ColorField { label: "Volume";          value: Settings.volFg;        onEdited: w.setColor("volFg", hex) }
-                            ColorField { label: "Brightness";      value: Settings.brightFg;     onEdited: w.setColor("brightFg", hex) }
-                            ColorField { label: "Battery";         value: Settings.battFg;       onEdited: w.setColor("battFg", hex) }
-                            ColorField { label: "Power";           value: Settings.powerFg;      onEdited: w.setColor("powerFg", hex) }
-                            ColorField { label: "Taskbar";         value: Settings.taskFg;       onEdited: w.setColor("taskFg", hex) }
-                            ColorField { label: "Logo";            value: Settings.logoFg;       onEdited: w.setColor("logoFg", hex) }
-                            ColorField { label: "Keybind accent";  value: Settings.netFg;        onEdited: w.setColor("netFg", hex) }
+                            Grid {
+                                width: parent.width
+                                columns: 2
+                                spacing: 8
+                                Repeater {
+                                    model: Themes.list
+                                    ThemeCard {
+                                        width: (colorsCol.width - 8) / 2
+                                        pal: modelData
+                                        selected: Settings.theme === modelData.id
+                                        onClicked: {
+                                            Settings.theme = modelData.id
+                                            // Picking a system theme is a reset:
+                                            // per-surface pins left over from an
+                                            // earlier choice would silently
+                                            // survive and look like a bug.
+                                            Settings.themeBar = ""
+                                            Settings.themePanel = ""
+                                            Settings.themeSettings = ""
+                                            Settings.themeLock = ""
+                                            Settings.themeNotif = ""
+                                            Settings.themeTerminal = ""
+                                            Settings.clearPalette()
+                                            Settings.save()
+                                            w.applyTheme()
+                                        }
+                                    }
+                                }
+                            }
 
-                            SubHead { text: "General" }
-                            ColorField { label: "Accent";          value: Settings.accent;       onEdited: w.setColor("accent", hex) }
-                            ColorField { label: "Pill background";  value: Settings.bg;           onEdited: w.setColor("bg", hex) }
+                            SubHead { text: "Per-surface" }
+                            Text {
+                                width: parent.width
+                                text: "Pin one surface to a different theme. \u201cFollow system\u201d tracks the choice above."
+                                wrapMode: Text.WordWrap
+                                font.family: Theme.font; font.pixelSize: 11
+                                color: Theme.inkS(0.42)
+                                bottomPadding: 6
+                            }
+
+                            SurfaceThemeRow {
+                                width: parent.width; label: "Bar"; value: Settings.themeBar
+                                onPick: function (id) { Settings.themeBar = id; Settings.save() }
+                            }
+                            SurfaceThemeRow {
+                                width: parent.width; label: "Panels"; value: Settings.themePanel
+                                hint: "Control centre, sidebar, launchers"
+                                onPick: function (id) { Settings.themePanel = id; Settings.save() }
+                            }
+                            SurfaceThemeRow {
+                                width: parent.width; label: "Settings"; value: Settings.themeSettings
+                                onPick: function (id) { Settings.themeSettings = id; Settings.save() }
+                            }
+                            SurfaceThemeRow {
+                                width: parent.width; label: "Lock screen"; value: Settings.themeLock
+                                hint: "Applied to hyprlock on save"
+                                onPick: function (id) {
+                                    Settings.themeLock = id; Settings.save(); w.applyTheme()
+                                }
+                            }
+                            SurfaceThemeRow {
+                                width: parent.width; label: "Notifications"; value: Settings.themeNotif
+                                onPick: function (id) { Settings.themeNotif = id; Settings.save() }
+                            }
+                            SurfaceThemeRow {
+                                width: parent.width; label: "Terminal"; value: Settings.themeTerminal
+                                hint: "kitty \u2014 applied on save"
+                                onPick: function (id) {
+                                    Settings.themeTerminal = id; Settings.save(); w.applyTheme()
+                                }
+                            }
+
+                            SubHead { text: "Window borders" }
+                            Text {
+                                width: parent.width
+                                text: "Their own setting, not part of the theme \u2014 borders sit next to your work all day, so they get their own taste."
+                                wrapMode: Text.WordWrap
+                                font.family: Theme.font; font.pixelSize: 11
+                                color: Theme.inkS(0.42)
+                                bottomPadding: 6
+                            }
+                            ColorField {
+                                label: "Focused"
+                                value: Settings.borderActive !== ""
+                                     ? Settings.borderActive : Theme.set.accent
+                                onEdited: { Settings.borderActive = hex; Settings.save(); w.applyTheme() }
+                            }
+                            ColorField {
+                                label: "Unfocused"
+                                value: Settings.borderInactive !== ""
+                                     ? Settings.borderInactive : Theme.set.overlay
+                                onEdited: { Settings.borderInactive = hex; Settings.save(); w.applyTheme() }
+                            }
+                            NumRow {
+                                label: "Thickness"
+                                value: Settings.borderSize
+                                min: 0; max: 12
+                                onChanged: function (v) {
+                                    Settings.borderSize = v; Settings.save(); w.applyTheme()
+                                }
+                            }
+                            Item {
+                                width: parent.width; height: 34
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: bClrTxt.implicitWidth + 22; height: 26; radius: 8
+                                    color: bClrMa.containsMouse ? Theme.inkS(0.12) : Theme.inkS(0.06)
+                                    opacity: (Settings.borderActive !== ""
+                                              || Settings.borderInactive !== "") ? 1 : 0.4
+                                    Text {
+                                        id: bClrTxt
+                                        anchors.centerIn: parent
+                                        text: "Follow theme"
+                                        font.family: Theme.font; font.pixelSize: 11; font.bold: true
+                                        color: Theme.set.text
+                                    }
+                                    MouseArea {
+                                        id: bClrMa
+                                        anchors.fill: parent; hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        enabled: Settings.borderActive !== ""
+                                              || Settings.borderInactive !== ""
+                                        onClicked: {
+                                            Settings.borderActive = ""
+                                            Settings.borderInactive = ""
+                                            Settings.save(); w.applyTheme()
+                                        }
+                                    }
+                                }
+                            }
+
+                        }
+
+                        // ===================== PALETTE =====================
+                        // Its own tab rather than a fold inside Themes: a theme
+                        // is one click, this is seventeen colour pickers, and
+                        // burying them under a disclosure made the Themes page
+                        // scroll for a screen and a half before reaching them.
+                        Column {
+                            id: paletteCol
+                            width: pane.width - paneScroll.gutter
+                            visible: w.section === 2
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                text: "Every colour in the desktop comes from these seventeen slots. Override any of them on top of the active theme \u2014 the change reaches the bar, panels, lock screen, window borders, kitty, GTK and Qt."
+                                wrapMode: Text.WordWrap
+                                font.family: Theme.font; font.pixelSize: 11
+                                color: Theme.inkS(0.42)
+                                bottomPadding: 4
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 40
+                                Row {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 8
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Based on"
+                                        font.family: Theme.font; font.pixelSize: 11
+                                        color: Theme.inkS(0.4)
+                                    }
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: baseT.implicitWidth + 20; height: 24; radius: 7
+                                        color: Theme.alpha(Theme.set.accent, 0.16)
+                                        Text {
+                                            id: baseT
+                                            anchors.centerIn: parent
+                                            text: Themes.nameOf(Settings.theme)
+                                            font.family: Theme.font; font.pixelSize: 11; font.bold: true
+                                            color: Theme.set.accent
+                                        }
+                                    }
+                                }
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: w.overrideCount > 0
+                                    text: w.overrideCount + (w.overrideCount === 1
+                                          ? " slot overridden" : " slots overridden")
+                                    font.family: Theme.font; font.pixelSize: 10
+                                    color: Theme.set.accent
+                                }
+                            }
+
+                            Repeater {
+                                model: w.paletteSlots
+                                Column {
+                                    width: parent.width
+                                    spacing: 2
+                                    SubHead {
+                                        visible: modelData.head !== undefined
+                                        text: modelData.head || ""
+                                    }
+                                    PaletteRow {
+                                        width: parent.width
+                                        visible: modelData.slot !== undefined
+                                        label: modelData.label || ""
+                                        slot: modelData.slot || ""
+                                    }
+                                }
+                            }
+
+                            Item {
+                                width: parent.width; height: 48
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: palRstTxt.implicitWidth + 22; height: 28; radius: 8
+                                    color: palRstMa.containsMouse ? Theme.inkS(0.12) : Theme.inkS(0.06)
+                                    opacity: w.overrideCount > 0 ? 1 : 0.4
+                                    Text {
+                                        id: palRstTxt
+                                        anchors.centerIn: parent
+                                        text: "Reset to theme colours"
+                                        font.family: Theme.font; font.pixelSize: 11; font.bold: true
+                                        color: Theme.set.text
+                                    }
+                                    MouseArea {
+                                        id: palRstMa
+                                        anchors.fill: parent; hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        enabled: w.overrideCount > 0
+                                        onClicked: { Settings.clearPalette(); w.applyTheme() }
+                                    }
+                                }
+                            }
                         }
 
                         // ===================== TYPOGRAPHY =====================
                         Column {
                             id: typoCol
                             width: pane.width - paneScroll.gutter
-                            visible: w.section === 2
+                            visible: w.section === 3
                             spacing: 8
 
                             SubHead { text: "Font" }
@@ -863,7 +1345,7 @@ PanelWindow {
                                     anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                                     width: 150; text: "Family"
                                     font.family: Theme.font; font.pixelSize: 13
-                                    color: Qt.rgba(1, 1, 1, 0.82)
+                                    color: Theme.inkS(0.82)
                                 }
                                 Row {
                                     anchors.left: parent.left; anchors.leftMargin: 158
@@ -873,13 +1355,13 @@ PanelWindow {
                                     Rectangle {
                                         width: 240; height: 32; radius: 9
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: Qt.rgba(1, 1, 1, 0.06)
-                                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
+                                        color: Theme.inkS(0.06)
+                                        border.width: 1; border.color: Theme.inkS(0.1)
                                         Text {
                                             anchors.centerIn: parent
                                             text: Settings.fontFamily
                                             font.family: Settings.fontFamily; font.pixelSize: 14
-                                            color: "white"
+                                            color: Theme.set.text
                                         }
                                     }
                                     Stepper { glyph: "\u{f0142}"; onTrigger: w.cycleFont(1) }
@@ -898,7 +1380,7 @@ PanelWindow {
                                     anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                                     width: 150; text: "Time format"
                                     font.family: Theme.font; font.pixelSize: 13
-                                    color: Qt.rgba(1, 1, 1, 0.82)
+                                    color: Theme.inkS(0.82)
                                 }
                                 Row {
                                     anchors.left: parent.left; anchors.leftMargin: 158
@@ -912,7 +1394,7 @@ PanelWindow {
                                 text: "Applies everywhere — the bar, dashboard, power menu and lock screen."
                                 width: parent.width; wrapMode: Text.WordWrap
                                 font.family: Theme.font; font.pixelSize: 12
-                                color: Qt.rgba(1, 1, 1, 0.4)
+                                color: Theme.inkS(0.4)
                             }
 
                             Item { width: 1; height: 8 }
@@ -920,7 +1402,7 @@ PanelWindow {
                                 text: "The bar uses '" + Settings.fontFamily + "' at " + Settings.fontSize + "px. Icons keep their nerd-font glyphs."
                                 width: parent.width; wrapMode: Text.WordWrap
                                 font.family: Theme.font; font.pixelSize: 12
-                                color: Qt.rgba(1, 1, 1, 0.4)
+                                color: Theme.inkS(0.4)
                             }
                         }
 
@@ -928,13 +1410,13 @@ PanelWindow {
                         Column {
                             id: idleCol
                             width: pane.width - paneScroll.gutter
-                            visible: w.section === 3
+                            visible: w.section === 4
                             spacing: 8
 
                             Text {
                                 text: "When the session locks, when the screen switches off, and when the machine sleeps. How the lock screen itself looks lives under Lock Screen."
                                 font.family: Theme.font; font.pixelSize: 13
-                                color: Qt.rgba(1, 1, 1, 0.55)
+                                color: Theme.inkS(0.55)
                             }
 
                             SubHead { text: "Idle behaviour" }
@@ -978,14 +1460,14 @@ PanelWindow {
                                     leftPadding: 158
                                     text: "Won't blank the screen while audio or video is playing."
                                     font.family: Theme.font; font.pixelSize: 11
-                                    color: Qt.rgba(1, 1, 1, 0.35)
+                                    color: Theme.inkS(0.35)
                                 }
                                 Text {
                                     visible: !Settings.idleScreenOff
                                     leftPadding: 158
                                     text: "Screen stays on while idle — it only locks."
                                     font.family: Theme.font; font.pixelSize: 11
-                                    color: Qt.rgba(1, 1, 1, 0.35)
+                                    color: Theme.inkS(0.35)
                                 }
 
                                 // suspend is optional too
@@ -1014,22 +1496,22 @@ PanelWindow {
                         Column {
                             id: lockCol
                             width: pane.width - paneScroll.gutter
-                            visible: w.section === 4
+                            visible: w.section === 5
                             spacing: 12
 
                             Text {
                                 width: parent.width; wrapMode: Text.WordWrap
                                 text: "The wallpaper folder both the picker and the lock screen scan, and what hyprlock shows behind the clock."
                                 font.family: Theme.font; font.pixelSize: 13; lineHeight: 1.25
-                                color: Qt.rgba(1, 1, 1, 0.5)
+                                color: Theme.inkS(0.5)
                             }
 
                             SubHead { text: "Wallpapers folder" }
                             // where both the wallpaper picker and the grid below scan
                             Rectangle {
                                 width: parent.width; height: 52; radius: 12
-                                color: Qt.rgba(1, 1, 1, 0.03)
-                                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+                                color: Theme.inkS(0.03)
+                                border.width: 1; border.color: Theme.inkS(0.08)
                                 Row {
                                     anchors.left: parent.left; anchors.leftMargin: 14
                                     anchors.right: browseBtn.left; anchors.rightMargin: 10
@@ -1039,16 +1521,16 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "\u{f024b}"
                                         font.family: Theme.iconFont; font.pixelSize: 20
-                                        color: Qt.rgba(1, 1, 1, 0.6)
+                                        color: Theme.inkS(0.6)
                                     }
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter; spacing: 1
                                         width: parent.width - 32
-                                        Text { text: "Wallpapers folder"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white" }
+                                        Text { text: "Wallpapers folder"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.set.text }
                                         Text {
                                             width: parent.width; elide: Text.ElideMiddle
                                             text: Settings.wallpaperDirResolved
-                                            font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.45)
+                                            font.family: Theme.font; font.pixelSize: 11; color: Theme.inkS(0.45)
                                         }
                                     }
                                 }
@@ -1057,13 +1539,13 @@ PanelWindow {
                                     anchors.right: parent.right; anchors.rightMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 96; height: 32; radius: 9
-                                    color: brHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28)
-                                                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                    border.width: 1; border.color: Theme.accent
+                                    color: brHover.hovered ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.28)
+                                                            : Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.16)
+                                    border.width: 1; border.color: Theme.set.accent
                                     Row {
                                         anchors.centerIn: parent; spacing: 6
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0dcf}"; font.family: Theme.iconFont; font.pixelSize: 14; color: "white" }
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Browse"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "white" }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0dcf}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.set.text }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Browse"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: Theme.set.text }
                                     }
                                     HoverHandler { id: brHover }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.openFolderBrowser() }
@@ -1077,10 +1559,10 @@ PanelWindow {
                                 id: curTile
                                 width: parent.width; height: 54; radius: 12
                                 readonly property bool sel: Settings.hyprlockBg === "current"
-                                color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                       : curHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.03)
+                                color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.14)
+                                       : curHover.hovered ? Theme.inkS(0.06) : Theme.inkS(0.03)
                                 border.width: sel ? 2 : 1
-                                border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                                border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
                                 Behavior on color { ColorAnimation { duration: 120 } }
                                 Row {
                                     anchors.left: parent.left; anchors.leftMargin: 14
@@ -1090,12 +1572,12 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "\u{f1bff}"
                                         font.family: Theme.iconFont; font.pixelSize: 22
-                                        color: curTile.sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.6)
+                                        color: curTile.sel ? Theme.set.accent : Theme.inkS(0.6)
                                     }
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                                        Text { text: "Match desktop wallpaper"; font.family: Theme.font; font.pixelSize: 14; font.bold: true; color: "white" }
-                                        Text { text: "Lock screen follows your current wallpaper"; font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.45) }
+                                        Text { text: "Match desktop wallpaper"; font.family: Theme.font; font.pixelSize: 14; font.bold: true; color: Theme.set.text }
+                                        Text { text: "Lock screen follows your current wallpaper"; font.family: Theme.font; font.pixelSize: 11; color: Theme.inkS(0.45) }
                                     }
                                 }
                                 Text {
@@ -1103,7 +1585,7 @@ PanelWindow {
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; anchors.rightMargin: 14
                                     text: "\u{f0e1e}"
                                     font.family: Theme.iconFont; font.pixelSize: 18
-                                    color: Theme.accent
+                                    color: Theme.set.accent
                                 }
                                 HoverHandler { id: curHover }
                                 MouseArea {
@@ -1115,8 +1597,8 @@ PanelWindow {
                             // pick a specific wallpaper
                             Rectangle {
                                 width: parent.width; height: 300; radius: 14
-                                color: Qt.rgba(1, 1, 1, 0.03)
-                                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+                                color: Theme.inkS(0.03)
+                                border.width: 1; border.color: Theme.inkS(0.08)
                                 clip: true
                                 GridView {
                                     id: wpGrid
@@ -1142,9 +1624,9 @@ PanelWindow {
                                         Rectangle {
                                             anchors.fill: parent; anchors.margins: 5
                                             radius: 10; clip: true
-                                            color: Qt.rgba(1, 1, 1, 0.05)
+                                            color: Theme.inkS(0.05)
                                             border.width: wpDelegate.sel ? 2 : 1
-                                            border.color: wpDelegate.sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                                            border.color: wpDelegate.sel ? Theme.set.accent : Theme.inkS(0.1)
                                             Image {
                                                 anchors.fill: parent; anchors.margins: 2
                                                 source: wpDelegate.fileUrl
@@ -1155,7 +1637,7 @@ PanelWindow {
                                             Rectangle {
                                                 visible: wpDelegate.sel
                                                 anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 6
-                                                width: 22; height: 22; radius: 11; color: Theme.accent
+                                                width: 22; height: 22; radius: 11; color: Theme.set.accent
                                                 Text { anchors.centerIn: parent; text: "\u{f012c}"; font.family: Theme.iconFont; font.pixelSize: 13; color: w.ink }
                                             }
                                             MouseArea {
@@ -1177,13 +1659,13 @@ PanelWindow {
                             Item { width: 1; height: 6 }
                             Rectangle {
                                 width: 172; height: 40; radius: 11
-                                color: testHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.05)
-                                border.width: 1; border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
+                                color: testHover.hovered ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.05)
+                                border.width: 1; border.color: Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.4)
                                 Behavior on color { ColorAnimation { duration: 120 } }
                                 Row {
                                     anchors.centerIn: parent; spacing: 8
-                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f033e}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.accent }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Test lock screen"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white" }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f033e}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.set.accent }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Test lock screen"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.set.text }
                                 }
                                 HoverHandler { id: testHover }
                                 MouseArea {
@@ -1198,14 +1680,14 @@ PanelWindow {
                         Column {
                             id: aiCol
                             width: pane.width - paneScroll.gutter
-                            visible: w.section === 5
+                            visible: w.section === 6
                             spacing: 8
 
                             Text {
                                 width: parent.width; wrapMode: Text.WordWrap
                                 text: "Add LLM providers, set the web-search key, and choose how tools run. Chat lives in the dashboard sidebar's AI tab."
                                 font.family: Theme.font; font.pixelSize: 13
-                                color: Qt.rgba(1, 1, 1, 0.55)
+                                color: Theme.inkS(0.55)
                             }
 
                             // ---------------- Security (encrypted key store) ----------------
@@ -1215,13 +1697,13 @@ PanelWindow {
                                 property bool reveal: false
                                 property bool resetArmed: false
                                 width: parent.width; radius: 12
-                                color: AiService.secretsUnlocked ? Qt.rgba(Theme.clockFg.r, Theme.clockFg.g, Theme.clockFg.b, 0.07)
-                                     : AiService.secretsExists ? Qt.rgba(Theme.volFg.r, Theme.volFg.g, Theme.volFg.b, 0.08)
-                                     : Qt.rgba(1, 1, 1, 0.04)
+                                color: AiService.secretsUnlocked ? Qt.rgba(Theme.set.clockFg.r, Theme.set.clockFg.g, Theme.set.clockFg.b, 0.07)
+                                     : AiService.secretsExists ? Qt.rgba(Theme.set.volFg.r, Theme.set.volFg.g, Theme.set.volFg.b, 0.08)
+                                     : Theme.inkS(0.04)
                                 border.width: 1
-                                border.color: AiService.secretsUnlocked ? Qt.rgba(Theme.clockFg.r, Theme.clockFg.g, Theme.clockFg.b, 0.3)
-                                            : AiService.secretsExists ? Qt.rgba(Theme.volFg.r, Theme.volFg.g, Theme.volFg.b, 0.3)
-                                            : Qt.rgba(1, 1, 1, 0.09)
+                                border.color: AiService.secretsUnlocked ? Qt.rgba(Theme.set.clockFg.r, Theme.set.clockFg.g, Theme.set.clockFg.b, 0.3)
+                                            : AiService.secretsExists ? Qt.rgba(Theme.set.volFg.r, Theme.set.volFg.g, Theme.set.volFg.b, 0.3)
+                                            : Theme.inkS(0.09)
                                 implicitHeight: secCol.implicitHeight + 26
                                 Column {
                                     id: secCol
@@ -1234,8 +1716,8 @@ PanelWindow {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: AiService.secretsUnlocked ? "\u{f0fc7}" : "\u{f033e}"
                                             font.family: Theme.iconFont; font.pixelSize: 17
-                                            color: AiService.secretsUnlocked ? Theme.clockFg
-                                                 : AiService.secretsExists ? Theme.volFg : Qt.rgba(1, 1, 1, 0.6)
+                                            color: AiService.secretsUnlocked ? Theme.set.clockFg
+                                                 : AiService.secretsExists ? Theme.set.volFg : Theme.inkS(0.6)
                                         }
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
@@ -1243,7 +1725,7 @@ PanelWindow {
                                                 : AiService.secretsExists ? "Keys encrypted · locked"
                                                 : "API keys are stored in plain text"
                                             font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                                            color: "white"
+                                            color: Theme.set.text
                                         }
                                     }
                                     Text {
@@ -1253,13 +1735,13 @@ PanelWindow {
                                             ? "Enter your passphrase to manage and use your keys this session."
                                             : "Set a passphrase to encrypt your API keys (AES-256). Existing keys move into the encrypted store; you enter this once per session. Migrate by copying secrets.gpg and remembering the passphrase."
                                         font.family: Theme.font; font.pixelSize: 12
-                                        color: Qt.rgba(1, 1, 1, 0.45)
+                                        color: Theme.inkS(0.45)
                                     }
                                     Rectangle {
                                         visible: !AiService.secretsUnlocked
                                         width: parent.width; height: 38; radius: 10
-                                        color: Qt.rgba(1, 1, 1, 0.06)
-                                        border.width: 1; border.color: secPass.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                                        color: Theme.inkS(0.06)
+                                        border.width: 1; border.color: secPass.activeFocus ? Theme.set.accent : Theme.inkS(0.1)
                                         TextField {
                                             id: secPass
                                             anchors.left: parent.left; anchors.right: secEye.left
@@ -1268,8 +1750,8 @@ PanelWindow {
                                             verticalAlignment: TextInput.AlignVCenter
                                             echoMode: secCard.reveal ? TextInput.Normal : TextInput.Password
                                             placeholderText: AiService.secretsExists ? "Passphrase" : "Choose a passphrase"
-                                            placeholderTextColor: Qt.rgba(1, 1, 1, 0.3)
-                                            color: "white"; font.family: Theme.font; font.pixelSize: 13
+                                            placeholderTextColor: Theme.inkS(0.3)
+                                            color: Theme.set.text; font.family: Theme.font; font.pixelSize: 13
                                             background: null
                                             onAccepted: w.aiSecretGo()
                                         }
@@ -1278,7 +1760,7 @@ PanelWindow {
                                             anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter
                                             text: secCard.reveal ? "\u{f0209}" : "\u{f0208}"
                                             font.family: Theme.iconFont; font.pixelSize: 16
-                                            color: Qt.rgba(1, 1, 1, 0.5)
+                                            color: Theme.inkS(0.5)
                                             MouseArea { anchors.fill: parent; anchors.margins: -7; cursorShape: Qt.PointingHandCursor
                                                 onClicked: secCard.reveal = !secCard.reveal }
                                         }
@@ -1293,17 +1775,17 @@ PanelWindow {
                                         Rectangle {
                                             visible: !AiService.secretsUnlocked
                                             width: 150; height: 34; radius: 10
-                                            color: secPass.text.length > 0 ? (saHover.hovered ? Qt.lighter(Theme.accent, 1.1) : Theme.accent) : Qt.rgba(1, 1, 1, 0.1)
-                                            Text { anchors.centerIn: parent; text: AiService.secretsExists ? "Unlock" : "Encrypt keys"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: secPass.text.length > 0 ? Qt.rgba(0.05, 0.05, 0.07, 1) : Qt.rgba(1, 1, 1, 0.4) }
+                                            color: secPass.text.length > 0 ? (saHover.hovered ? Qt.lighter(Theme.set.accent, 1.1) : Theme.set.accent) : Theme.inkS(0.1)
+                                            Text { anchors.centerIn: parent; text: AiService.secretsExists ? "Unlock" : "Encrypt keys"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: secPass.text.length > 0 ? Qt.rgba(0.05, 0.05, 0.07, 1) : Theme.inkS(0.4) }
                                             HoverHandler { id: saHover }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.aiSecretGo() }
                                         }
                                         Rectangle {
                                             visible: AiService.secretsUnlocked
                                             width: 110; height: 34; radius: 10
-                                            color: lockHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
-                                            Text { anchors.centerIn: parent; text: "Lock now"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white" }
+                                            color: lockHover.hovered ? Theme.inkS(0.12) : Theme.inkS(0.06)
+                                            border.width: 1; border.color: Theme.inkS(0.12)
+                                            Text { anchors.centerIn: parent; text: "Lock now"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.set.text }
                                             HoverHandler { id: lockHover }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AiService.lockSecrets() }
                                         }
@@ -1336,7 +1818,7 @@ PanelWindow {
                                 width: parent.width; wrapMode: Text.WordWrap
                                 text: "No providers yet. Add one below — an OpenAI-compatible or Anthropic endpoint with an API key."
                                 font.family: Theme.font; font.pixelSize: 12
-                                color: Qt.rgba(1, 1, 1, 0.4)
+                                color: Theme.inkS(0.4)
                             }
 
                             Repeater {
@@ -1346,12 +1828,12 @@ PanelWindow {
 
                             Rectangle {
                                 width: parent.width; height: 42; radius: 12
-                                color: addPHover.hovered ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05)
-                                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                                color: addPHover.hovered ? Theme.inkS(0.09) : Theme.inkS(0.05)
+                                border.width: 1; border.color: Theme.inkS(0.12)
                                 Row {
                                     anchors.centerIn: parent; spacing: 8
-                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0415}"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.accent }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Add provider"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: "white" }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0415}"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.set.accent }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Add provider"; font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.set.text }
                                 }
                                 HoverHandler { id: addPHover }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.aiAdd() }
@@ -1368,14 +1850,14 @@ PanelWindow {
                                 text: "When off, the assistant can't search the web and answers from its own "
                                       + "knowledge. Also toggleable from the \u{f070f} button in the chat input."
                                 font.family: Theme.font; font.pixelSize: 11
-                                color: Qt.rgba(1, 1, 1, 0.35)
+                                color: Theme.inkS(0.35)
                             }
 
                             // provider picker
                             Text {
                                 text: "Provider"
                                 font.family: Theme.font; font.pixelSize: 11; font.bold: true
-                                color: Qt.rgba(1, 1, 1, 0.5)
+                                color: Theme.inkS(0.5)
                             }
                             Flow {
                                 width: parent.width
@@ -1391,8 +1873,8 @@ PanelWindow {
                                             : (!!(Settings.aiSearchKeys && Settings.aiSearchKeys[modelData.id])
                                                || (modelData.id === "tavily" && !!Settings.aiTavilyKey))
                                         width: spRow.implicitWidth + 22; height: 30; radius: 9
-                                        color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-                                        border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                                        color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.06)
+                                        border.width: 1; border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
                                         Behavior on color { ColorAnimation { duration: 110 } }
                                         Row {
                                             id: spRow
@@ -1401,13 +1883,13 @@ PanelWindow {
                                             Text {
                                                 text: spChip.modelData.label
                                                 font.family: Theme.font; font.pixelSize: 12; font.bold: spChip.sel
-                                                color: spChip.sel ? "white" : Qt.rgba(1, 1, 1, 0.7)
+                                                color: spChip.sel ? Theme.set.text : Theme.inkS(0.7)
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
                                             Rectangle {   // "keyed" dot
                                                 visible: spChip.keyed
                                                 width: 6; height: 6; radius: 3
-                                                color: spChip.sel ? "white" : Theme.accent
+                                                color: spChip.sel ? Theme.set.text : Theme.set.accent
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
                                         }
@@ -1463,7 +1945,7 @@ PanelWindow {
                                 width: parent.width; wrapMode: Text.WordWrap
                                 text: "Used by the web_search tool. Create a key at " + w.curSearch.url + "."
                                 font.family: Theme.font; font.pixelSize: 11
-                                color: Qt.rgba(1, 1, 1, 0.35)
+                                color: Theme.inkS(0.35)
                             }
 
                             SubHead { text: "Attachments" }
@@ -1477,7 +1959,7 @@ PanelWindow {
                                 text: "When on, the file attach picker lists dotfiles (.bashrc, .config…) and all "
                                       + "file types. Also toggleable from the picker's \"Hidden\" button."
                                 font.family: Theme.font; font.pixelSize: 11
-                                color: Qt.rgba(1, 1, 1, 0.35)
+                                color: Theme.inkS(0.35)
                             }
 
                             SubHead { text: "Tool behaviour" }
@@ -1492,7 +1974,7 @@ PanelWindow {
                                       ? "Auto mode — the assistant runs shell commands and writes files without asking."
                                       : "Manual mode — shell commands and file writes need your approval each time."
                                 font.family: Theme.font; font.pixelSize: 11
-                                color: Qt.rgba(1, 1, 1, 0.35)
+                                color: Theme.inkS(0.35)
                             }
 
                             SubHead { text: "Cost meter" }
@@ -1501,7 +1983,7 @@ PanelWindow {
                                 text: "Token usage is always shown under the chat. Set prices ($ per 1M tokens) "
                                       + "for an optional running cost estimate. Leave at 0 to show tokens only."
                                 font.family: Theme.font; font.pixelSize: 11
-                                color: Qt.rgba(1, 1, 1, 0.35)
+                                color: Theme.inkS(0.35)
                             }
                             Row {
                                 width: parent.width; spacing: 12
@@ -1527,7 +2009,7 @@ PanelWindow {
                         Column {
                             id: memCol
                             width: pane.width - paneScroll.gutter
-                            visible: w.section === 6
+                            visible: w.section === 7
                             spacing: 10
 
                             Text {
@@ -1537,7 +2019,7 @@ PanelWindow {
                                       + "(optionally as embeddings), and the most relevant few are injected into future "
                                       + "chats — improving answers and reducing tokens versus replaying history."
                                 font.family: Theme.font; font.pixelSize: 12
-                                color: Qt.rgba(1, 1, 1, 0.5)
+                                color: Theme.inkS(0.5)
                             }
 
                             ToggleRow {
@@ -1551,7 +2033,7 @@ PanelWindow {
                                 width: parent.width; wrapMode: Text.Wrap
                                 text: "A small/cheap model that reads each exchange and pulls out durable facts. "
                                       + "Use a local Ollama model to keep this free."
-                                font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.4)
+                                font.family: Theme.font; font.pixelSize: 11; color: Theme.inkS(0.4)
                             }
                             MemProviderRow {
                                 label: "Provider"
@@ -1571,7 +2053,7 @@ PanelWindow {
                                 text: "An embedding model enables semantic recall (finds relevant memories even when "
                                       + "worded differently). Leave the model blank to use keyword matching only — works "
                                       + "with any provider, including Anthropic."
-                                font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.4)
+                                font.family: Theme.font; font.pixelSize: 11; color: Theme.inkS(0.4)
                             }
                             MemProviderRow {
                                 label: "Provider"
@@ -1602,13 +2084,13 @@ PanelWindow {
                                 width: parent.width; spacing: 10
                                 Rectangle {
                                     width: 132; height: 34; radius: 10
-                                    color: memTestHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
-                                                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                    border.width: 1; border.color: Theme.accent
+                                    color: memTestHover.hovered ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.3)
+                                                                : Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.16)
+                                    border.width: 1; border.color: Theme.set.accent
                                     Row {
                                         anchors.centerIn: parent; spacing: 7
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0e1e}"; font.family: Theme.iconFont; font.pixelSize: 14; color: "white" }
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Test models"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "white" }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f0e1e}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.set.text }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Test models"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: Theme.set.text }
                                     }
                                     HoverHandler { id: memTestHover }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AiService.testMemory() }
@@ -1620,7 +2102,7 @@ PanelWindow {
                                         : ("extract: " + (AiService.memTestResult.extractOk === true ? "✓" : AiService.memTestResult.extractOk === false ? "✗" : "–")
                                            + "    embed: " + (AiService.memTestResult.embedOk === true ? ("✓ " + (AiService.memTestResult.embedDim || "") + "d") : AiService.memTestResult.embedOk === false ? "✗" : "–"))
                                     font.family: Theme.font; font.pixelSize: 12
-                                    color: Qt.rgba(1, 1, 1, 0.7)
+                                    color: Theme.inkS(0.7)
                                 }
                             }
                             Text {
@@ -1636,13 +2118,13 @@ PanelWindow {
                                 Text {
                                     anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                                     text: "Stored memories (" + (AiService.memories || []).length + ")"
-                                    font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Qt.rgba(1, 1, 1, 0.82)
+                                    font.family: Theme.font; font.pixelSize: 13; font.bold: true; color: Theme.inkS(0.82)
                                 }
                                 Rectangle {
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     visible: (AiService.memories || []).length > 0
                                     width: 78; height: 26; radius: 8
-                                    color: clrHover.hovered ? Qt.rgba(1, 0.42, 0.36, 0.2) : Qt.rgba(1, 1, 1, 0.05)
+                                    color: clrHover.hovered ? Qt.rgba(1, 0.42, 0.36, 0.2) : Theme.inkS(0.05)
                                     border.width: 1; border.color: Qt.rgba(1, 0.42, 0.36, 0.3)
                                     Text { anchors.centerIn: parent; text: "Clear all"; font.family: Theme.font; font.pixelSize: 11; font.bold: true; color: "#ff8a80" }
                                     HoverHandler { id: clrHover }
@@ -1654,7 +2136,7 @@ PanelWindow {
                                 visible: (AiService.memories || []).length === 0
                                 text: "No memories yet. They appear automatically as you chat (with memory enabled), or add one below."
                                 wrapMode: Text.Wrap
-                                font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.35)
+                                font.family: Theme.font; font.pixelSize: 11; color: Theme.inkS(0.35)
                             }
                             Repeater {
                                 model: AiService.memories || []
@@ -1662,8 +2144,8 @@ PanelWindow {
                                     required property var modelData
                                     width: parent.width
                                     radius: 10
-                                    color: Qt.rgba(1, 1, 1, 0.04)
-                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+                                    color: Theme.inkS(0.04)
+                                    border.width: 1; border.color: Theme.inkS(0.08)
                                     implicitHeight: Math.max(40, memText.implicitHeight + 18)
                                     Text {
                                         id: memText
@@ -1671,7 +2153,7 @@ PanelWindow {
                                         anchors.right: memDel.left; anchors.rightMargin: 8
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.text; wrapMode: Text.Wrap
-                                        font.family: Theme.font; font.pixelSize: 12; color: "white"
+                                        font.family: Theme.font; font.pixelSize: 12; color: Theme.set.text
                                     }
                                     Rectangle {
                                         id: memDel
@@ -1698,7 +2180,7 @@ PanelWindow {
                         Column {
                             id: appsCol
                             width: pane.width - paneScroll.gutter
-                            visible: w.section === 7
+                            visible: w.section === 8
                             spacing: 8
 
                             Item {
@@ -1712,17 +2194,17 @@ PanelWindow {
                                           + "shortcuts (SUPER+Return, SUPER+F, SUPER+B). Every list is detected live "
                                           + "from your installed apps — install a new one and it shows up here."
                                     font.family: Theme.font; font.pixelSize: 13
-                                    color: Qt.rgba(1, 1, 1, 0.55)
+                                    color: Theme.inkS(0.55)
                                 }
                                 Rectangle {
                                     id: refreshApps
                                     anchors.right: parent.right; anchors.top: parent.top
                                     width: 34; height: 34; radius: 9
-                                    color: rfAppsHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
+                                    color: rfAppsHover.hovered ? Theme.inkS(0.12) : Theme.inkS(0.06)
+                                    border.width: 1; border.color: Theme.inkS(0.1)
                                     Text {
                                         anchors.centerIn: parent; text: "\u{f0450}"
-                                        font.family: Theme.iconFont; font.pixelSize: 15; color: "white"
+                                        font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.set.text
                                     }
                                     HoverHandler { id: rfAppsHover }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.detectApps() }
@@ -1738,7 +2220,7 @@ PanelWindow {
                                 width: parent.width; wrapMode: Text.WordWrap
                                 text: "Selecting an app rewrites the matching variable in keybindings.conf and "
                                       + "reloads Hyprland, so the shortcut uses it right away."
-                                font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.35)
+                                font.family: Theme.font; font.pixelSize: 11; color: Theme.inkS(0.35)
                             }
                             Item { width: 1; height: 12 }
                         }
@@ -1774,8 +2256,8 @@ PanelWindow {
             Rectangle {
                 anchors.centerIn: parent
                 width: 560; height: 520; radius: 20
-                color: Theme.popupBg
-                border.width: 1; border.color: Theme.popupBorder
+                color: Theme.set.popupBg
+                border.width: 1; border.color: Theme.set.popupBorder
                 scale: w.browseOpen ? 1 : 0.96
                 Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                 MouseArea { anchors.fill: parent }   // swallow clicks (keep overlay open)
@@ -1790,13 +2272,13 @@ PanelWindow {
                         Text {
                             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                             text: "Choose wallpapers folder"
-                            font.family: Theme.font; font.pixelSize: 17; font.bold: true; color: "white"
+                            font.family: Theme.font; font.pixelSize: 17; font.bold: true; color: Theme.set.text
                         }
                         Rectangle {
                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                             width: 28; height: 28; radius: 14
-                            color: fbCloseHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
-                            Text { anchors.centerIn: parent; text: "\u{f0156}"; font.family: Theme.iconFont; font.pixelSize: 14; color: "white" }
+                            color: fbCloseHover.hovered ? Theme.inkS(0.12) : Theme.inkS(0.05)
+                            Text { anchors.centerIn: parent; text: "\u{f0156}"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.set.text }
                             HoverHandler { id: fbCloseHover }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.browseOpen = false }
                         }
@@ -1805,14 +2287,14 @@ PanelWindow {
                     // path bar: up button + current location
                     Rectangle {
                         width: parent.width; height: 40; radius: 10
-                        color: Qt.rgba(1, 1, 1, 0.05); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+                        color: Theme.inkS(0.05); border.width: 1; border.color: Theme.inkS(0.08)
                         Row {
                             anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 12; spacing: 8
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 30; height: 30; radius: 8
-                                color: fbUpHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                                Text { anchors.centerIn: parent; text: "\u{f005d}"; font.family: Theme.iconFont; font.pixelSize: 16; color: "white" }
+                                color: fbUpHover.hovered ? Theme.inkS(0.12) : Theme.inkS(0.06)
+                                Text { anchors.centerIn: parent; text: "\u{f005d}"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.set.text }
                                 HoverHandler { id: fbUpHover }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.browseParent() }
                             }
@@ -1820,7 +2302,7 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 46; elide: Text.ElideMiddle
                                 text: w.browsePath
-                                font.family: Theme.font; font.pixelSize: 12; color: Qt.rgba(1, 1, 1, 0.7)
+                                font.family: Theme.font; font.pixelSize: 12; color: Theme.inkS(0.7)
                             }
                         }
                     }
@@ -1830,7 +2312,7 @@ PanelWindow {
                         width: parent.width
                         height: parent.height - 30 - 40 - 44 - 36
                         radius: 12; clip: true
-                        color: Qt.rgba(1, 1, 1, 0.03); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+                        color: Theme.inkS(0.03); border.width: 1; border.color: Theme.inkS(0.07)
                         ListView {
                             id: dirList
                             anchors.fill: parent; anchors.margins: 6
@@ -1849,19 +2331,19 @@ PanelWindow {
                                 required property string filePath
                                 required property string fileName
                                 width: dirList.width; height: 38; radius: 9
-                                color: dirHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                                color: dirHover.hovered ? Theme.inkS(0.07) : "transparent"
                                 Row {
                                     anchors.fill: parent; anchors.leftMargin: 10; spacing: 10
-                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f024b}"; font.family: Theme.iconFont; font.pixelSize: 17; color: Theme.accent }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f024b}"; font.family: Theme.iconFont; font.pixelSize: 17; color: Theme.set.accent }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: dirRow.fileName
-                                        font.family: Theme.font; font.pixelSize: 13; color: "white"
+                                        font.family: Theme.font; font.pixelSize: 13; color: Theme.set.text
                                     }
                                 }
                                 Text {
                                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                                    text: "\u{f0142}"; font.family: Theme.iconFont; font.pixelSize: 15; color: Qt.rgba(1, 1, 1, 0.3)
+                                    text: "\u{f0142}"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.inkS(0.3)
                                 }
                                 HoverHandler { id: dirHover }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.browsePath = dirRow.filePath }
@@ -1871,7 +2353,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             visible: dirModel.count === 0
                             text: "No subfolders here"
-                            font.family: Theme.font; font.pixelSize: 12; color: Qt.rgba(1, 1, 1, 0.35)
+                            font.family: Theme.font; font.pixelSize: 12; color: Theme.inkS(0.35)
                         }
                     }
 
@@ -1882,18 +2364,18 @@ PanelWindow {
                             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                             text: browseImgModel.count + (browseImgModel.count === 1 ? " wallpaper" : " wallpapers") + " here"
                             font.family: Theme.font; font.pixelSize: 12
-                            color: browseImgModel.count > 0 ? Theme.clockFg : Qt.rgba(1, 1, 1, 0.4)
+                            color: browseImgModel.count > 0 ? Theme.set.clockFg : Theme.inkS(0.4)
                         }
                         Rectangle {
                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                             width: 150; height: 34; radius: 10
-                            color: fbUseHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                                                       : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
-                            border.width: 1; border.color: Theme.accent
+                            color: fbUseHover.hovered ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.35)
+                                                       : Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.2)
+                            border.width: 1; border.color: Theme.set.accent
                             Row {
                                 anchors.centerIn: parent; spacing: 7
-                                Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f012c}"; font.family: Theme.iconFont; font.pixelSize: 15; color: "white" }
-                                Text { anchors.verticalCenter: parent.verticalCenter; text: "Use this folder"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "white" }
+                                Text { anchors.verticalCenter: parent.verticalCenter; text: "\u{f012c}"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.set.text }
+                                Text { anchors.verticalCenter: parent.verticalCenter; text: "Use this folder"; font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: Theme.set.text }
                             }
                             HoverHandler { id: fbUseHover }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.browseCommit() }
@@ -1917,7 +2399,7 @@ PanelWindow {
                 y: w.dragY - w.dragHotY
                 width: gRow.implicitWidth + 24; height: 38; radius: 11
                 color: Qt.rgba(0.16, 0.16, 0.2, 0.98)
-                border.width: 1; border.color: Theme.accent
+                border.width: 1; border.color: Theme.set.accent
                 Row {
                     id: gRow
                     anchors.centerIn: parent
@@ -1925,17 +2407,17 @@ PanelWindow {
                     Grid {
                         anchors.verticalCenter: parent.verticalCenter
                         columns: 2; rowSpacing: 3; columnSpacing: 3
-                        Repeater { model: 6; Rectangle { width: 3; height: 3; radius: 1.5; color: Qt.rgba(1, 1, 1, 0.45) } }
+                        Repeater { model: 6; Rectangle { width: 3; height: 3; radius: 1.5; color: Theme.inkS(0.45) } }
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: (w.moduleMeta[w.dragKey] || ({ glyph: "" })).glyph
-                        font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.accent
+                        font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.set.accent
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: (w.moduleMeta[w.dragKey] || ({ name: "" })).name
-                        font.family: Theme.font; font.pixelSize: 13; color: "white"
+                        font.family: Theme.font; font.pixelSize: 13; color: Theme.set.text
                     }
                 }
             }
@@ -1951,10 +2433,227 @@ PanelWindow {
     }
 
     // ---- inline helpers ----
+    // A theme as a clickable card: the name, and the palette itself as a swatch
+    // strip. Names alone ("Everforest", "Decay") tell you nothing about what you
+    // are about to apply to the whole desktop.
+    // One palette slot: the live colour, editable, with a reset that appears
+    // only once the slot actually differs from the theme.
+    component PaletteRow: Item {
+        id: pr
+        property string label: ""
+        property string slot: ""
+        readonly property string override: Settings.paletteSlot(pr.slot)
+        readonly property string effective:
+            pr.override !== "" ? pr.override : w.slotDefault(pr.slot)
+        height: 44
+
+        ColorField {
+            id: pf
+            anchors.left: parent.left
+            anchors.right: resetBtn.left
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            label: pr.label
+            value: pr.effective
+            onEdited: { Settings.setPaletteSlot(pr.slot, hex); w.applyTheme() }
+        }
+
+        Text {
+            id: resetBtn
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: 20
+            horizontalAlignment: Text.AlignHCenter
+            visible: pr.override !== ""
+            text: "\u{f0450}"
+            font.family: Theme.iconFont; font.pixelSize: 13
+            color: rstMa.containsMouse ? Theme.set.accent : Theme.inkS(0.4)
+            MouseArea {
+                id: rstMa
+                anchors.fill: parent
+                anchors.margins: -5
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: { Settings.setPaletteSlot(pr.slot, ""); w.applyTheme() }
+            }
+        }
+    }
+
+    component ThemeCard: Rectangle {
+        id: tc
+        property var pal
+        property bool selected: false
+        signal clicked
+
+        height: 62
+        radius: 12
+        color: tc.pal.base
+        border.width: tc.selected ? 2 : 1
+        border.color: tc.selected ? Theme.set.accent : Theme.inkS(0.10)
+
+        Column {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            spacing: 7
+
+            Text {
+                text: tc.pal.name
+                font.family: Theme.font; font.pixelSize: 12; font.bold: true
+                // Read off the card's OWN palette, not the settings window's:
+                // the card is a preview, so a light theme must look light even
+                // while the settings window is dark.
+                color: tc.pal.text
+                elide: Text.ElideRight
+                width: parent.width - 18
+            }
+
+            Row {
+                spacing: 4
+                Repeater {
+                    model: [tc.pal.accent, tc.pal.red, tc.pal.green, tc.pal.yellow,
+                            tc.pal.blue, tc.pal.magenta, tc.pal.cyan, tc.pal.surface]
+                    Rectangle {
+                        width: 16; height: 8; radius: 3
+                        color: modelData
+                    }
+                }
+            }
+        }
+
+        Text {
+            anchors.right: parent.right; anchors.top: parent.top
+            anchors.rightMargin: 9; anchors.topMargin: 7
+            visible: tc.selected
+            text: "\u{f012c}"
+            font.family: Theme.iconFont; font.pixelSize: 13
+            color: Theme.set.accent
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tc.clicked()
+        }
+    }
+
+    // One surface's theme pin. Collapsed it shows the current choice; tapping
+    // expands the full catalogue inline. An inline accordion rather than a popup
+    // menu because fifteen entries in a cycle button is unusable and a dropdown
+    // would be the only popup-over-popup in the app.
+    component SurfaceThemeRow: Column {
+        id: sr
+        property string label: ""
+        property string hint: ""
+        property string value: ""          // "" = follow the system theme
+        property bool expanded: false
+        signal pick(string id)
+
+        spacing: 6
+
+        Rectangle {
+            width: sr.width; height: sr.hint !== "" ? 46 : 38
+            radius: 9
+            color: srMa.containsMouse ? Theme.inkS(0.07) : Theme.inkS(0.035)
+
+            Column {
+                anchors.left: parent.left; anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 1
+                Text {
+                    text: sr.label
+                    font.family: Theme.font; font.pixelSize: 13
+                    color: Theme.set.text
+                }
+                Text {
+                    visible: sr.hint !== ""
+                    text: sr.hint
+                    font.family: Theme.font; font.pixelSize: 10
+                    color: Theme.inkS(0.38)
+                }
+            }
+
+            Row {
+                anchors.right: parent.right; anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 7
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: sr.value === "" ? "Follow system" : Themes.nameOf(sr.value)
+                    font.family: Theme.font; font.pixelSize: 12
+                    font.bold: sr.value !== ""
+                    color: sr.value === "" ? Theme.inkS(0.45) : Theme.set.accent
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: sr.expanded ? "\u{f0143}" : "\u{f0140}"
+                    font.family: Theme.iconFont; font.pixelSize: 12
+                    color: Theme.inkS(0.4)
+                }
+            }
+
+            MouseArea {
+                id: srMa
+                anchors.fill: parent; hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: sr.expanded = !sr.expanded
+            }
+        }
+
+        Flow {
+            width: sr.width
+            visible: sr.expanded
+            spacing: 6
+            bottomPadding: 6
+
+            Repeater {
+                // "Follow system" is first and is an entry like any other, so
+                // un-pinning a surface is the same gesture as pinning it.
+                model: [{ id: "", name: "Follow system" }].concat(Themes.list)
+                Rectangle {
+                    height: 26
+                    width: chipT.implicitWidth + 28
+                    radius: 8
+                    color: sr.value === modelData.id ? Theme.set.accent
+                         : chipMa.containsMouse ? Theme.inkS(0.12) : Theme.inkS(0.06)
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: modelData.id !== ""
+                            width: 8; height: 8; radius: 4
+                            color: modelData.id !== "" ? modelData.accent : "transparent"
+                        }
+                        Text {
+                            id: chipT
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.name
+                            font.family: Theme.font; font.pixelSize: 11
+                            font.bold: sr.value === modelData.id
+                            color: sr.value === modelData.id
+                                 ? Theme.on(Theme.set, Theme.set.accent) : Theme.set.text
+                        }
+                    }
+
+                    MouseArea {
+                        id: chipMa
+                        anchors.fill: parent; hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { sr.pick(modelData.id); sr.expanded = false }
+                    }
+                }
+            }
+        }
+    }
+
     component SubHead: Text {
         topPadding: 14
         font.family: Theme.font; font.pixelSize: 11; font.bold: true
-        color: Qt.rgba(1, 1, 1, 0.4)
+        color: Theme.inkS(0.4)
         // letter-spaced section label
     }
 
@@ -1970,7 +2669,7 @@ PanelWindow {
         Text {
             text: mpr.label
             font.family: Theme.font; font.pixelSize: 11; font.bold: true
-            color: Qt.rgba(1, 1, 1, 0.5)
+            color: Theme.inkS(0.5)
         }
         Flow {
             width: parent.width; spacing: 7
@@ -1981,14 +2680,14 @@ PanelWindow {
                     readonly property bool sel: mpr.value === modelData
                     height: 30; radius: 9
                     width: mprT.implicitWidth + 22
-                    color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-                    border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                    color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.06)
+                    border.width: 1; border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
                     Text {
                         id: mprT
                         anchors.centerIn: parent
                         text: modelData === "" ? "Active chat" : modelData
                         font.family: Theme.font; font.pixelSize: 12; font.bold: parent.sel
-                        color: parent.sel ? "white" : Qt.rgba(1, 1, 1, 0.7)
+                        color: parent.sel ? Theme.set.text : Theme.inkS(0.7)
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: mpr.picked(modelData) }
                 }
@@ -2015,23 +2714,23 @@ PanelWindow {
             width: parent.width; spacing: 9
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: apr.glyph; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.accent
+                text: apr.glyph; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.set.accent
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: apr.title; font.family: Theme.font; font.pixelSize: 14; font.bold: true; color: "white"
+                text: apr.title; font.family: Theme.font; font.pixelSize: 14; font.bold: true; color: Theme.set.text
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: apr.cur.length ? ("· " + apr.cur) : "· not set"
-                font.family: Theme.font; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.4)
+                font.family: Theme.font; font.pixelSize: 11; color: Theme.inkS(0.4)
             }
         }
 
         Text {
             visible: apr.apps.length === 0
             text: "No " + apr.title.toLowerCase() + " found on this system."
-            font.family: Theme.font; font.pixelSize: 12; color: Qt.rgba(1, 1, 1, 0.4)
+            font.family: Theme.font; font.pixelSize: 12; color: Theme.inkS(0.4)
         }
 
         Flow {
@@ -2045,8 +2744,8 @@ PanelWindow {
                     readonly property bool sel: apr.cur === (modelData.cmd || "")
                     height: 34; radius: 10
                     width: chipRow.implicitWidth + 24
-                    color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-                    border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                    color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.06)
+                    border.width: 1; border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
                     Behavior on color { ColorAnimation { duration: 110 } }
                     Row {
                         id: chipRow
@@ -2054,13 +2753,13 @@ PanelWindow {
                         Text {
                             visible: chip.sel
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "\u{f012c}"; font.family: Theme.iconFont; font.pixelSize: 13; color: Theme.accent
+                            text: "\u{f012c}"; font.family: Theme.iconFont; font.pixelSize: 13; color: Theme.set.accent
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: chip.modelData.name || chip.modelData.cmd || "?"
                             font.family: Theme.font; font.pixelSize: 13; font.bold: chip.sel
-                            color: chip.sel ? "white" : Qt.rgba(1, 1, 1, 0.8)
+                            color: chip.sel ? Theme.set.text : Theme.inkS(0.8)
                         }
                     }
                     MouseArea {
@@ -2077,14 +2776,14 @@ PanelWindow {
         signal trigger()
         width: 32; height: 32; radius: 9
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        color: stHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
+        color: stHover.hovered ? Theme.inkS(0.12) : Theme.inkS(0.06)
+        border.width: 1; border.color: Theme.inkS(0.1)
         Behavior on color { ColorAnimation { duration: 100 } }
         Text {
             anchors.centerIn: parent
             text: parent.glyph
             font.family: Theme.iconFont; font.pixelSize: 14
-            color: "white"
+            color: Theme.set.text
         }
         HoverHandler { id: stHover }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.trigger() }
@@ -2104,7 +2803,7 @@ PanelWindow {
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             width: 150; text: nr.label
             font.family: Theme.font; font.pixelSize: 13
-            color: Qt.rgba(1, 1, 1, 0.82)
+            color: Theme.inkS(0.82)
         }
         Row {
             anchors.left: parent.left; anchors.leftMargin: 158
@@ -2114,13 +2813,13 @@ PanelWindow {
             Rectangle {
                 width: 56; height: 32; radius: 9
                 anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(1, 1, 1, 0.06)
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
+                color: Theme.inkS(0.06)
+                border.width: 1; border.color: Theme.inkS(0.1)
                 Text {
                     anchors.centerIn: parent
                     text: nr.value + nr.suffix
                     font.family: Theme.font; font.pixelSize: 13; font.bold: true
-                    color: "white"
+                    color: Theme.set.text
                 }
             }
             Stepper { glyph: "\u{f0415}"; onTrigger: if (nr.value < nr.max) nr.changed(nr.value + 1) }
@@ -2138,16 +2837,16 @@ PanelWindow {
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             width: 150; text: tr.label
             font.family: Theme.font; font.pixelSize: 13
-            color: Qt.rgba(1, 1, 1, 0.82)
+            color: Theme.inkS(0.82)
         }
         Rectangle {
             anchors.left: parent.left; anchors.leftMargin: 158
             anchors.verticalCenter: parent.verticalCenter
             width: 46; height: 26; radius: 13
-            color: tr.on ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
+            color: tr.on ? Theme.set.accent : Theme.inkS(0.14)
             Behavior on color { ColorAnimation { duration: 140 } }
             Rectangle {
-                width: 20; height: 20; radius: 10; color: "white"
+                width: 20; height: 20; radius: 10; color: Theme.set.text
                 anchors.verticalCenter: parent.verticalCenter
                 x: tr.on ? parent.width - width - 3 : 3
                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -2162,14 +2861,14 @@ PanelWindow {
         property string side: "left"
         readonly property bool sel: Settings.sidebarSide === side
         width: 72; height: 32; radius: 9
-        color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+        color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.06)
+        border.width: 1; border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
         Behavior on color { ColorAnimation { duration: 110 } }
         Text {
             anchors.centerIn: parent
             text: sbtn.label
             font.family: Theme.font; font.pixelSize: 13; font.bold: sbtn.sel
-            color: sbtn.sel ? "white" : Qt.rgba(1, 1, 1, 0.7)
+            color: sbtn.sel ? Theme.set.text : Theme.inkS(0.7)
         }
         MouseArea {
             anchors.fill: parent
@@ -2194,13 +2893,13 @@ PanelWindow {
         Text {
             text: fld.label
             font.family: Theme.font; font.pixelSize: 11; font.bold: true
-            color: Qt.rgba(1, 1, 1, 0.5)
+            color: Theme.inkS(0.5)
         }
         Rectangle {
             width: parent.width; height: 38; radius: 10
-            color: Qt.rgba(1, 1, 1, 0.06)
+            color: Theme.inkS(0.06)
             border.width: 1
-            border.color: fldInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+            border.color: fldInput.activeFocus ? Theme.set.accent : Theme.inkS(0.1)
             Row {
                 anchors.fill: parent
                 anchors.leftMargin: 12; anchors.rightMargin: 8
@@ -2210,8 +2909,8 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: fld.value
                     placeholderText: fld.placeholder
-                    placeholderTextColor: Qt.rgba(1, 1, 1, 0.3)
-                    color: "white"
+                    placeholderTextColor: Theme.inkS(0.3)
+                    color: Theme.set.text
                     font.family: Theme.font; font.pixelSize: 13
                     echoMode: fld.secret && !fld.reveal ? TextInput.Password : TextInput.Normal
                     background: null
@@ -2224,7 +2923,7 @@ PanelWindow {
                     width: 24; horizontalAlignment: Text.AlignHCenter
                     text: fld.reveal ? "\u{f0209}" : "\u{f0208}"
                     font.family: Theme.iconFont; font.pixelSize: 15
-                    color: Qt.rgba(1, 1, 1, 0.5)
+                    color: Theme.inkS(0.5)
                     MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: fld.reveal = !fld.reveal }
                 }
             }
@@ -2241,15 +2940,15 @@ PanelWindow {
         readonly property bool sel: cur === kind
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: kbT.implicitWidth + 22; height: 30; radius: 9
-        color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+        color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.06)
+        border.width: 1; border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
         Behavior on color { ColorAnimation { duration: 110 } }
         Text {
             id: kbT
             anchors.centerIn: parent
             text: kb.label
             font.family: Theme.font; font.pixelSize: 12; font.bold: kb.sel
-            color: kb.sel ? "white" : Qt.rgba(1, 1, 1, 0.7)
+            color: kb.sel ? Theme.set.text : Theme.inkS(0.7)
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.aiSet(kb.idx, "kind", kb.kind) }
     }
@@ -2265,8 +2964,8 @@ PanelWindow {
         required property string modelId
         width: parent ? parent.width : 360
         radius: 14
-        color: Qt.rgba(1, 1, 1, 0.04)
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09)
+        color: Theme.inkS(0.04)
+        border.width: 1; border.color: Theme.inkS(0.09)
         clip: true
         implicitHeight: pcCol.implicitHeight + 24
         Behavior on implicitHeight { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -2311,13 +3010,13 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: pc.expanded ? "\u{f0143}" : "\u{f0140}"   // chevron up / down
                         font.family: Theme.iconFont; font.pixelSize: 16
-                        color: Qt.rgba(1, 1, 1, 0.55)
+                        color: Theme.inkS(0.55)
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: pc.name.length ? pc.name : "Unnamed provider"
                         font.family: Theme.font; font.pixelSize: 14; font.bold: true
-                        color: "white"
+                        color: Theme.set.text
                     }
                 }
                 Row {
@@ -2329,12 +3028,12 @@ PanelWindow {
                         text: (pc.kind === "anthropic" ? "Anthropic" : "OpenAI")
                               + (pc.modelId.length ? " · " + pc.modelId : " · no model")
                         font.family: Theme.font; font.pixelSize: 11
-                        color: Qt.rgba(1, 1, 1, 0.4)
+                        color: Theme.inkS(0.4)
                     }
                     Rectangle {
                         width: 30; height: 30; radius: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        color: delPHover.hovered ? Qt.rgba(1, 0.42, 0.36, 0.18) : Qt.rgba(1, 1, 1, 0.05)
+                        color: delPHover.hovered ? Qt.rgba(1, 0.42, 0.36, 0.18) : Theme.inkS(0.05)
                         border.width: 1; border.color: Qt.rgba(1, 0.42, 0.36, 0.3)
                         Text { anchors.centerIn: parent; text: "\u{f0a7a}"; font.family: Theme.iconFont; font.pixelSize: 14; color: "#ff8a80" }
                         HoverHandler { id: delPHover }
@@ -2352,7 +3051,7 @@ PanelWindow {
                 Field { label: "Name"; value: pc.name; placeholder: "My provider"; onCommitted: w.aiSet(pc.index, "name", v) }
                 Row {
                     spacing: 8
-                    Text { anchors.verticalCenter: parent.verticalCenter; width: 48; text: "Type"; font.family: Theme.font; font.pixelSize: 11; font.bold: true; color: Qt.rgba(1, 1, 1, 0.5) }
+                    Text { anchors.verticalCenter: parent.verticalCenter; width: 48; text: "Type"; font.family: Theme.font; font.pixelSize: 11; font.bold: true; color: Theme.inkS(0.5) }
                     KindBtn { label: "OpenAI"; kind: "openai"; idx: pc.index; cur: pc.kind }
                     KindBtn { label: "Anthropic"; kind: "anthropic"; idx: pc.index; cur: pc.kind }
                     KindBtn { label: "Ollama"; kind: "ollama"; idx: pc.index; cur: pc.kind }
@@ -2380,28 +3079,28 @@ PanelWindow {
                     Rectangle {
                         width: 132; height: 34; radius: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        color: testHover.hovered && !pc.testingNow ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
-                                                                   : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                        border.width: 1; border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                        color: testHover.hovered && !pc.testingNow ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.24)
+                                                                   : Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.14)
+                        border.width: 1; border.color: Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.45)
                         Row {
                             anchors.centerIn: parent; spacing: 7
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: !pc.testingNow
                                 text: "\u{f0241}"
-                                font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.accent
+                                font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.set.accent
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: pc.testingNow
                                 text: "\u{f0450}"
-                                font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.accent
+                                font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.set.accent
                                 RotationAnimation on rotation { running: pc.testingNow; loops: Animation.Infinite; from: 0; to: 360; duration: 800 }
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: pc.testingNow ? "Testing…" : "Test provider"
-                                font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "white"
+                                font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: Theme.set.text
                             }
                         }
                         HoverHandler { id: testHover }
@@ -2420,7 +3119,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: pc.testedOk ? "\u{f012c}" : "\u{f0156}"
                             font.family: Theme.iconFont; font.pixelSize: 15
-                            color: pc.testedOk ? Theme.clockFg : "#ff7a7a"
+                            color: pc.testedOk ? Theme.set.clockFg : "#ff7a7a"
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -2428,7 +3127,7 @@ PanelWindow {
                             text: pc.testedOk ? ("Connected — " + (AiService.testModels || []).length + " models")
                                               : ("Failed: " + AiService.testError)
                             font.family: Theme.font; font.pixelSize: 12
-                            color: pc.testedOk ? Theme.clockFg : "#ff9a9a"
+                            color: pc.testedOk ? Theme.set.clockFg : "#ff9a9a"
                         }
                     }
                 }
@@ -2437,17 +3136,17 @@ PanelWindow {
                 Rectangle {
                     visible: pc.testedOk && (AiService.testModels || []).length > 0
                     width: parent.width; height: 36; radius: 10
-                    color: mpHover.hovered ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05)
-                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
+                    color: mpHover.hovered ? Theme.inkS(0.09) : Theme.inkS(0.05)
+                    border.width: 1; border.color: Theme.inkS(0.1)
                     Text {
                         anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         text: "Choose a default model  (" + (AiService.testModels || []).length + ")"
-                        font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: "white"
+                        font.family: Theme.font; font.pixelSize: 12; font.bold: true; color: Theme.set.text
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                         text: pc.modelsExpanded ? "\u{f0143}" : "\u{f0140}"
-                        font.family: Theme.iconFont; font.pixelSize: 15; color: Qt.rgba(1, 1, 1, 0.6)
+                        font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.inkS(0.6)
                     }
                     HoverHandler { id: mpHover }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pc.modelsExpanded = !pc.modelsExpanded }
@@ -2455,12 +3154,12 @@ PanelWindow {
                     Rectangle {
                         anchors.right: parent.right; anchors.rightMargin: 38; anchors.verticalCenter: parent.verticalCenter
                         width: 26; height: 26; radius: 7
-                        color: refrHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+                        color: refrHover.hovered ? Theme.inkS(0.14) : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: "\u{f0450}"
                             font.family: Theme.iconFont; font.pixelSize: 14
-                            color: pc.testingNow ? Theme.accent : Qt.rgba(1, 1, 1, 0.7)
+                            color: pc.testingNow ? Theme.set.accent : Theme.inkS(0.7)
                             RotationAnimation on rotation { running: pc.testingNow; loops: Animation.Infinite; from: 0; to: 360; duration: 800 }
                         }
                         HoverHandler { id: refrHover }
@@ -2478,7 +3177,7 @@ PanelWindow {
                     height: Math.min((AiService.testModels || []).length * 34 + 8, 184)
                     radius: 10
                     color: Qt.rgba(0, 0, 0, 0.22)
-                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07)
+                    border.width: 1; border.color: Theme.inkS(0.07)
                     ListView {
                         id: modelsList
                         anchors.fill: parent; anchors.margins: 4
@@ -2491,15 +3190,15 @@ PanelWindow {
                             width: modelsList.width - (modelsList.contentHeight > modelsList.height ? mlScroll.gutter : 0)
                             height: 32; radius: 7
                             readonly property bool sel: modelData === pc.modelId
-                            color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                 : mHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                            color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.22)
+                                 : mHover.hovered ? Theme.inkS(0.07) : "transparent"
                             Text {
                                 anchors.left: parent.left; anchors.leftMargin: 10
                                 anchors.right: tick.left; anchors.rightMargin: 6
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData; elide: Text.ElideRight
                                 font.family: Theme.font; font.pixelSize: 12
-                                color: "white"
+                                color: Theme.set.text
                             }
                             Text {
                                 id: tick
@@ -2507,7 +3206,7 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: parent.sel
                                 text: "\u{f012c}"
-                                font.family: Theme.iconFont; font.pixelSize: 13; color: Theme.accent
+                                font.family: Theme.iconFont; font.pixelSize: 13; color: Theme.set.accent
                             }
                             HoverHandler { id: mHover }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -2531,7 +3230,7 @@ PanelWindow {
             anchors.centerIn: parent
             text: parent.meta.glyph
             font.family: Theme.iconFont; font.pixelSize: 11
-            color: parent.mkey === "clock" ? Theme.clockFg : Qt.rgba(1, 1, 1, 0.85)
+            color: parent.mkey === "clock" ? Theme.set.clockFg : Theme.inkS(0.85)
         }
     }
 
@@ -2547,14 +3246,14 @@ PanelWindow {
             GradientStop { position: 0.0; color: "#2c3b60" }
             GradientStop { position: 1.0; color: "#3a4d73" }
         }
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+        border.width: 1; border.color: Theme.inkS(0.08)
         clip: true
 
         // faint "windows" so it reads as a desktop
         Rectangle {
             anchors.centerIn: parent; anchors.verticalCenterOffset: prev.horiz ? (prev.atBottom ? -8 : 8) : 0
             width: parent.width * 0.44; height: parent.height * 0.42; radius: 8
-            color: Qt.rgba(1, 1, 1, 0.05); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+            color: Theme.inkS(0.05); border.width: 1; border.color: Theme.inkS(0.06)
         }
 
         // ---- horizontal bar strip ----
@@ -2567,7 +3266,7 @@ PanelWindow {
             anchors.topMargin: 12; anchors.bottomMargin: 12
             height: 32; radius: 10
             color: Qt.rgba(0.09, 0.09, 0.11, 0.94)
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+            border.width: 1; border.color: Theme.inkS(0.06)
             Row {
                 anchors.left: parent.left; anchors.leftMargin: 7; anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
@@ -2601,7 +3300,7 @@ PanelWindow {
             anchors.leftMargin: 12; anchors.rightMargin: 12
             width: 32; radius: 10
             color: Qt.rgba(0.09, 0.09, 0.11, 0.94)
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+            border.width: 1; border.color: Theme.inkS(0.06)
             Column {
                 anchors.top: parent.top; anchors.topMargin: 7; anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 4
@@ -2625,15 +3324,15 @@ PanelWindow {
         property string orient: "h"
         readonly property bool sel: w.arrangeOrient === orient
         width: obLbl.implicitWidth + 26; height: 34; radius: 9
-        color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+        color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.06)
+        border.width: 1; border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
         Behavior on color { ColorAnimation { duration: 110 } }
         Text {
             id: obLbl
             anchors.centerIn: parent
             text: obtn.label
             font.family: Theme.font; font.pixelSize: 13; font.bold: obtn.sel
-            color: obtn.sel ? "white" : Qt.rgba(1, 1, 1, 0.7)
+            color: obtn.sel ? Theme.set.text : Theme.inkS(0.7)
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.arrangeOrient = obtn.orient }
     }
@@ -2644,14 +3343,14 @@ PanelWindow {
         property string pos: "top"
         readonly property bool sel: Settings.barPosition === pos
         width: 84; height: 32; radius: 9
-        color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+        color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.06)
+        border.width: 1; border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
         Behavior on color { ColorAnimation { duration: 110 } }
         Text {
             anchors.centerIn: parent
             text: pbtn.label
             font.family: Theme.font; font.pixelSize: 13; font.bold: pbtn.sel
-            color: pbtn.sel ? "white" : Qt.rgba(1, 1, 1, 0.7)
+            color: pbtn.sel ? Theme.set.text : Theme.inkS(0.7)
         }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -2665,14 +3364,14 @@ PanelWindow {
         property bool is24: true
         readonly property bool sel: Settings.clock24h === is24
         width: 88; height: 32; radius: 9
-        color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+        color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.18) : Theme.inkS(0.06)
+        border.width: 1; border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
         Behavior on color { ColorAnimation { duration: 110 } }
         Text {
             anchors.centerIn: parent
             text: cbtn.label
             font.family: Theme.font; font.pixelSize: 13; font.bold: cbtn.sel
-            color: cbtn.sel ? "white" : Qt.rgba(1, 1, 1, 0.7)
+            color: cbtn.sel ? Theme.set.text : Theme.inkS(0.7)
         }
         MouseArea {
             anchors.fill: parent
@@ -2691,10 +3390,10 @@ PanelWindow {
         width: (pane.width - 16) / 2
         height: 150
         radius: 16
-        color: sel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-               : lcHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.03)
+        color: sel ? Qt.rgba(Theme.set.accent.r, Theme.set.accent.g, Theme.set.accent.b, 0.12)
+               : lcHover.hovered ? Theme.inkS(0.06) : Theme.inkS(0.03)
         border.width: sel ? 2 : 1
-        border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+        border.color: sel ? Theme.set.accent : Theme.inkS(0.1)
         Behavior on color { ColorAnimation { duration: 120 } }
 
         Column {
@@ -2712,18 +3411,18 @@ PanelWindow {
                     Row {
                         anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
-                        Rectangle { width: 14; height: 8; radius: 3; color: Theme.accent }
-                        Rectangle { width: 22; height: 8; radius: 3; color: Qt.rgba(1,1,1,0.3) }
+                        Rectangle { width: 14; height: 8; radius: 3; color: Theme.set.accent }
+                        Rectangle { width: 22; height: 8; radius: 3; color: Theme.inkS(0.3) }
                     }
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 26; height: 8; radius: 3; color: Theme.clockFg
+                        width: 26; height: 8; radius: 3; color: Theme.set.clockFg
                     }
                     Row {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
-                        Rectangle { width: 16; height: 8; radius: 3; color: Qt.rgba(1,1,1,0.3) }
-                        Rectangle { width: 10; height: 8; radius: 3; color: Theme.brightFg }
+                        Rectangle { width: 16; height: 8; radius: 3; color: Theme.inkS(0.3) }
+                        Rectangle { width: 10; height: 8; radius: 3; color: Theme.set.brightFg }
                     }
                 }
                 // center: one tight group in the middle
@@ -2731,10 +3430,10 @@ PanelWindow {
                     visible: lc.diagram === "center"
                     anchors.centerIn: parent
                     spacing: 4
-                    Rectangle { width: 14; height: 8; radius: 3; color: Theme.accent }
-                    Rectangle { width: 20; height: 8; radius: 3; color: Qt.rgba(1,1,1,0.3) }
-                    Rectangle { width: 24; height: 8; radius: 3; color: Theme.clockFg }
-                    Rectangle { width: 14; height: 8; radius: 3; color: Theme.brightFg }
+                    Rectangle { width: 14; height: 8; radius: 3; color: Theme.set.accent }
+                    Rectangle { width: 20; height: 8; radius: 3; color: Theme.inkS(0.3) }
+                    Rectangle { width: 24; height: 8; radius: 3; color: Theme.set.clockFg }
+                    Rectangle { width: 14; height: 8; radius: 3; color: Theme.set.brightFg }
                 }
                 // sidebar: a docked vertical strip on one edge of the mini-screen
                 Rectangle {
@@ -2746,13 +3445,13 @@ PanelWindow {
                     anchors.leftMargin: 6; anchors.rightMargin: 6
                     width: 11
                     radius: 4
-                    color: Qt.rgba(1, 1, 1, 0.10)
+                    color: Theme.inkS(0.10)
                     Column {
                         anchors.centerIn: parent
                         spacing: 3
-                        Rectangle { width: 5; height: 5; radius: 2.5; color: Theme.accent;   anchors.horizontalCenter: parent.horizontalCenter }
-                        Rectangle { width: 5; height: 5; radius: 2.5; color: Theme.wsActive; anchors.horizontalCenter: parent.horizontalCenter }
-                        Rectangle { width: 5; height: 5; radius: 2.5; color: Theme.clockFg;  anchors.horizontalCenter: parent.horizontalCenter }
+                        Rectangle { width: 5; height: 5; radius: 2.5; color: Theme.set.accent;   anchors.horizontalCenter: parent.horizontalCenter }
+                        Rectangle { width: 5; height: 5; radius: 2.5; color: Theme.set.wsActive; anchors.horizontalCenter: parent.horizontalCenter }
+                        Rectangle { width: 5; height: 5; radius: 2.5; color: Theme.set.clockFg;  anchors.horizontalCenter: parent.horizontalCenter }
                     }
                 }
             }
@@ -2761,12 +3460,12 @@ PanelWindow {
                 Text {
                     text: lc.title
                     font.family: Theme.font; font.pixelSize: 16; font.bold: true
-                    color: "white"
+                    color: Theme.set.text
                 }
                 Text {
                     text: lc.subtitle
                     font.family: Theme.font; font.pixelSize: 12
-                    color: Qt.rgba(1, 1, 1, 0.5)
+                    color: Theme.inkS(0.5)
                 }
             }
         }
@@ -2775,7 +3474,7 @@ PanelWindow {
             anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 12
             text: "\u{f0e1e}"
             font.family: Theme.iconFont; font.pixelSize: 18
-            color: Theme.accent
+            color: Theme.set.accent
         }
         HoverHandler { id: lcHover }
         MouseArea {

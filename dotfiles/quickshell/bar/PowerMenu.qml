@@ -43,11 +43,11 @@ PanelWindow {
     readonly property color ink: Qt.rgba(0.07, 0.07, 0.09, 1)   // dark text on bright fills
 
     readonly property var actions: [
-        { name: "Lock",     sub: "Lock the screen",          icon: "\u{f033e}", color: Theme.accent,    cmd: "hyprlock",              confirm: false },
-        { name: "Suspend",  sub: "Sleep to RAM",             icon: "\u{f04b2}", color: Theme.volFg,     cmd: "systemctl suspend",     confirm: false },
-        { name: "Log Out",  sub: "End the Hyprland session", icon: "\u{f0343}", color: Theme.netFg,     cmd: "hyprctl dispatch 'hl.dsp.exit()'", confirm: true  },
-        { name: "Reboot",   sub: "Restart the system",       icon: "\u{f0709}", color: Theme.brightFg,  cmd: "systemctl reboot",      confirm: true  },
-        { name: "Shutdown", sub: "Power off the system",     icon: "\u{f0425}", color: Theme.wsActive,  cmd: "systemctl poweroff",    confirm: true  }
+        { name: "Lock",     sub: "Lock the screen",          icon: "\u{f033e}", color: Theme.panel.accent,    cmd: "hyprlock",              confirm: false },
+        { name: "Suspend",  sub: "Sleep to RAM",             icon: "\u{f04b2}", color: Theme.panel.volFg,     cmd: "systemctl suspend",     confirm: false },
+        { name: "Log Out",  sub: "End the Hyprland session", icon: "\u{f0343}", color: Theme.panel.netFg,     cmd: "hyprctl dispatch 'hl.dsp.exit()'", confirm: true  },
+        { name: "Reboot",   sub: "Restart the system",       icon: "\u{f0709}", color: Theme.panel.brightFg,  cmd: "systemctl reboot",      confirm: true  },
+        { name: "Shutdown", sub: "Power off the system",     icon: "\u{f0425}", color: Theme.panel.wsActive,  cmd: "systemctl poweroff",    confirm: true  }
     ]
 
     onSelectedChanged: pending = -1
@@ -135,11 +135,11 @@ PanelWindow {
             height: content.implicitHeight + 44
             radius: 28
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.popupBg }
-                GradientStop { position: 1.0; color: Theme.popupBg2 }
+                GradientStop { position: 0.0; color: Theme.panel.popupBg }
+                GradientStop { position: 1.0; color: Theme.panel.popupBg2 }
             }
             border.width: 1
-            border.color: Theme.popupBorder
+            border.color: Theme.panel.popupBorder
 
             MouseArea { anchors.fill: parent }
 
@@ -149,7 +149,7 @@ PanelWindow {
                 height: 104
                 radius: parent.radius
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                    GradientStop { position: 0.0; color: Theme.inkP(0.05) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -188,14 +188,14 @@ PanelWindow {
                         Rectangle {
                             width: 50; height: 50; radius: 25
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                            color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.14)
                             border.width: 1.5
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5)
+                            border.color: Qt.rgba(Theme.panel.accent.r, Theme.panel.accent.g, Theme.panel.accent.b, 0.5)
                             Text {
                                 anchors.centerIn: parent
                                 text: "\u{f0426}"   // 󰐦 power-standby
                                 font.family: Theme.iconFont; font.pixelSize: 24
-                                color: Theme.accent
+                                color: Theme.panel.accent
                             }
                         }
                         Column {
@@ -204,12 +204,12 @@ PanelWindow {
                             Text {
                                 text: w.greet
                                 font.family: Theme.font; font.pixelSize: 19; font.bold: true
-                                color: "white"
+                                color: Theme.panel.text
                             }
                             Text {
                                 text: w.host + (w.uptime.length ? "  ·  up " + w.uptime : "")
                                 font.family: Theme.font; font.pixelSize: 12
-                                color: Qt.rgba(1, 1, 1, 0.45)
+                                color: Theme.inkP(0.45)
                             }
                         }
                     }
@@ -223,18 +223,18 @@ PanelWindow {
                             text: Theme.clock24h ? Qt.formatDateTime(clock.date, "HH:mm")
                                                  : Qt.formatDateTime(clock.date, "h:mm AP")
                             font.family: Theme.font; font.pixelSize: 22; font.bold: true
-                            color: "white"
+                            color: Theme.panel.text
                         }
                         Text {
                             anchors.right: parent.right
                             text: Qt.formatDateTime(clock.date, "ddd, dd MMM")
                             font.family: Theme.font; font.pixelSize: 11
-                            color: Qt.rgba(1, 1, 1, 0.45)
+                            color: Theme.inkP(0.45)
                         }
                     }
                 }
 
-                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.07) }
+                Rectangle { width: parent.width; height: 1; color: Theme.inkP(0.07) }
 
                 // ---------- action rows ----------
                 Column {
@@ -287,15 +287,15 @@ PanelWindow {
                                 gradient: Gradient {
                                     GradientStop {
                                         position: 0.0
-                                        color: row.active ? Qt.lighter(row.col, 1.12) : Qt.rgba(1, 1, 1, 0.045)
+                                        color: row.active ? Qt.lighter(row.col, 1.12) : Theme.inkP(0.045)
                                     }
                                     GradientStop {
                                         position: 1.0
-                                        color: row.active ? row.col : Qt.rgba(1, 1, 1, 0.025)
+                                        color: row.active ? row.col : Theme.inkP(0.025)
                                     }
                                 }
                                 border.width: row.active ? 0 : 1
-                                border.color: Qt.rgba(1, 1, 1, 0.08)
+                                border.color: Theme.inkP(0.08)
                                 scale: row.active ? 1.0 : 0.985
                                 Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
@@ -329,7 +329,7 @@ PanelWindow {
                                     Text {
                                         text: row.modelData.name
                                         font.family: Theme.font; font.pixelSize: 16; font.bold: true
-                                        color: row.active ? w.ink : "white"
+                                        color: row.active ? w.ink : Theme.panel.text
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                     }
                                     Text {
@@ -338,7 +338,7 @@ PanelWindow {
                                         font.family: Theme.font; font.pixelSize: 12
                                         font.bold: row.confirming
                                         color: row.active ? Qt.rgba(w.ink.r, w.ink.g, w.ink.b, 0.72)
-                                                          : Qt.rgba(1, 1, 1, 0.42)
+                                                          : Theme.inkP(0.42)
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -375,7 +375,7 @@ PanelWindow {
                           ? "press ↵ again to " + w.actions[w.pending].name.toLowerCase()
                           : "↑ ↓ select   ·   ↵ confirm   ·   esc cancel"
                     font.family: Theme.font; font.pixelSize: 12
-                    color: w.pending >= 0 ? w.actions[w.pending].color : Qt.rgba(1, 1, 1, 0.4)
+                    color: w.pending >= 0 ? w.actions[w.pending].color : Theme.inkP(0.4)
                     Behavior on color { ColorAnimation { duration: 140 } }
                 }
             }
