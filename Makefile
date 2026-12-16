@@ -20,18 +20,23 @@ check: hypr qml shell python themes colors refs
 	@echo "  all checks passed"
 
 ## Hyprland config parses (catches bad dispatchers, unknown keys, Lua errors)
+# CI containers run as root, which Hyprland refuses without the override flag.
+# It only parses the config here and never starts a session. It also aborts
+# without XDG_RUNTIME_DIR, so fall back to the temp dir when there isn't one.
 hypr:
 	@echo "▎ Hyprland config"
 	@command -v Hyprland >/dev/null || { echo "  skipped — Hyprland not installed"; exit 0; }
 	@tmp=$$(mktemp -d); \
 	 mkdir -p $$tmp/hypr; \
 	 cp -r $(DOTFILES)/hypr/. $$tmp/hypr/; \
-	 out=$$(XDG_CONFIG_HOME=$$tmp timeout 60 Hyprland --verify-config 2>&1 \
-	        | sed -n '/Config parsing result/,$$p'); \
+	 root=$$([ $$(id -u) -eq 0 ] && echo --i-am-really-stupid); \
+	 out=$$(XDG_CONFIG_HOME=$$tmp XDG_RUNTIME_DIR="$${XDG_RUNTIME_DIR:-$$tmp}" \
+	        timeout 60 Hyprland $$root --verify-config 2>&1); \
 	 rm -rf $$tmp; \
-	 echo "$$out" | grep -q "config ok" \
+	 res=$$(echo "$$out" | sed -n '/Config parsing result/,$$p'); \
+	 echo "$$res" | grep -q "config ok" \
 	   && echo "  ok" \
-	   || { echo "$$out"; exit 1; }
+	   || { echo "$${res:-$$out}"; exit 1; }
 
 ## Every QML file loads, and the shell resolves all its imports
 qml:

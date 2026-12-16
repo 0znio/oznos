@@ -17,12 +17,34 @@ jobs:
     container: archlinux:base-devel
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install checkers
         run: |
           pacman -Syu --noconfirm --needed \
-            git make python shellcheck hyprland quickshell
+            git make python shellcheck hyprland quickshell \
+            qt6-5compat sway
 
       - name: make check
-        run: make check
+        shell: bash
+        env:
+          XDG_RUNTIME_DIR: /tmp/runtime
+          WLR_BACKENDS: headless
+          WLR_RENDERER: pixman
+          WLR_LIBINPUT_NO_DEVICES: "1"
+          QT_QPA_PLATFORM: wayland
+          QT_QUICK_BACKEND: software
+        run: |
+          # Hyprland and Quickshell both need a runtime dir, and the shell's
+          # panels need a compositor with layer-shell. Headless sway provides
+          # one without a GPU or a display.
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          sway -c /dev/null >/tmp/sway.log 2>&1 &
+          for _ in $(seq 50); do
+            for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+              [ -S "$s" ] && export WAYLAND_DISPLAY="${s##*/}" && break 2
+            done
+            sleep 0.2
+          done
+          [ -n "$WAYLAND_DISPLAY" ] || { cat /tmp/sway.log; exit 1; }
+          make check
